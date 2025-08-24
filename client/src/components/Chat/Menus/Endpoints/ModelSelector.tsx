@@ -12,7 +12,7 @@ function ModelSelectorContent() {
   const localize = useLocalize();
 
   const {
-    // LibreChat
+    // Extension Labs
     agentsMap,
     modelSpecs,
     mappedEndpoints,

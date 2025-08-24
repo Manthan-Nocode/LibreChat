@@ -24,6 +24,24 @@ export function deleteUser(): Promise<s.TPreset> {
   return request.delete(endpoints.deleteUser());
 }
 
+// University Admin Functions
+export function getUniversityDashboard(timeframe = '24h'): Promise<any> {
+  return request.get(`/api/university/admin/dashboard?timeframe=${timeframe}`);
+}
+
+export function getUniversityUsers(params: { page?: number; limit?: number; search?: string } = {}): Promise<any> {
+  const queryParams = new URLSearchParams({
+    page: (params.page || 1).toString(),
+    limit: (params.limit || 50).toString(),
+    ...(params.search && { search: params.search })
+  });
+  return request.get(`/api/university/admin/users?${queryParams}`);
+}
+
+export function updateUniversityUser(userId: string, data: any): Promise<any> {
+  return request.put(`/api/university/admin/users/${userId}`, data);
+}
+
 export function getSharedMessages(shareId: string): Promise<t.TSharedMessagesResponse> {
   return request.get(endpoints.shareMessages(shareId));
 }

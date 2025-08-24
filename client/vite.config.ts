@@ -11,7 +11,7 @@ export default defineConfig(({ command }) => ({
   server: {
     host: 'localhost',
     port: 3090,
-    strictPort: false,
+    strictPort: true,
     proxy: {
       '/api': {
         target: 'http://localhost:3080',
@@ -35,6 +35,7 @@ export default defineConfig(({ command }) => ({
       devOptions: {
         enabled: false, // disable service worker registration in development mode
       },
+      disable: process.env.NODE_ENV === 'development', // Completely disable PWA in development
       useCredentials: true,
       includeManifestIcons: false,
       workbox: {

@@ -2,7 +2,7 @@ import { useMemo, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { SystemRoles } from 'librechat-data-provider';
 import { useRecoilValue, useSetRecoilState } from 'recoil';
-import { ArrowLeft, MessageSquareQuote } from 'lucide-react';
+import { ArrowLeft, MessageSquareQuote, Database } from 'lucide-react';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -24,6 +24,7 @@ import { useDashboardContext } from '~/Providers';
 import store from '~/store';
 
 const promptsPathPattern = /prompts\/(?!new(?:\/|$)).*$/;
+const universityPathPattern = /university\/.*$/;
 
 const getConversationId = (prevLocationPath: string) => {
   if (!prevLocationPath || prevLocationPath.includes('/d/')) {
@@ -51,9 +52,15 @@ export default function DashBreadcrumb() {
 
   const chatLinkHandler = useCustomLink('/c/' + lastConversationId, clickCallback);
   const promptsLinkHandler = useCustomLink('/d/prompts');
+  const universityLinkHandler = useCustomLink('/d/university');
 
   const isPromptsPath = useMemo(
     () => promptsPathPattern.test(location.pathname),
+    [location.pathname],
+  );
+
+  const isUniversityPath = useMemo(
+    () => universityPathPattern.test(location.pathname),
     [location.pathname],
   );
 
@@ -92,16 +99,30 @@ export default function DashBreadcrumb() {
         </BreadcrumbItem>
         <BreadcrumbSeparator />
         */}
-          <BreadcrumbItem className="hover:dark:text-white">
-            <BreadcrumbLink
-              href="/d/prompts"
-              className="flex flex-row items-center gap-1"
-              onClick={promptsLinkHandler}
-            >
-              <MessageSquareQuote className="h-4 w-4 dark:text-gray-300" aria-hidden="true" />
-              {localize('com_ui_prompts')}
-            </BreadcrumbLink>
-          </BreadcrumbItem>
+          {!isUniversityPath && (
+            <BreadcrumbItem className="hover:dark:text-white">
+              <BreadcrumbLink
+                href="/d/prompts"
+                className="flex flex-row items-center gap-1"
+                onClick={promptsLinkHandler}
+              >
+                <MessageSquareQuote className="h-4 w-4 dark:text-gray-300" aria-hidden="true" />
+                {localize('com_ui_prompts')}
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+          )}
+          {isUniversityPath && (
+            <BreadcrumbItem className="hover:dark:text-white">
+              <BreadcrumbLink
+                href="/d/university"
+                className="flex flex-row items-center gap-1"
+                onClick={universityLinkHandler}
+              >
+                <Database className="h-4 w-4 dark:text-gray-300" aria-hidden="true" />
+                University AI
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+          )}
         </BreadcrumbList>
       </Breadcrumb>
       <div className="flex items-center justify-center gap-2">

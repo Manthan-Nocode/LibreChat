@@ -5,55 +5,39 @@ import {
   CreatePromptForm,
   EmptyPromptPreview,
 } from '~/components/Prompts';
+import { 
+  UniversityView, 
+  OverviewView, 
+  UsersView, 
+  AnalyticsView, 
+  BudgetsView, 
+  ReportsView, 
+  ComplianceView, 
+  SettingsView 
+} from '~/components/university';
+import AuthDebug from '~/components/university/AuthDebug';
 import DashboardRoute from './Layouts/Dashboard';
+import { isFeatureEnabled, getFeatureMessage } from '~/config/mvp';
+
+// MVP Access Denied Component
+const MVPAccessDenied = ({ featureName }: { featureName: string }) => {
+  const message = getFeatureMessage(featureName);
+  
+  return (
+    <div className="flex h-full w-full items-center justify-center">
+      <div className="text-center">
+        <h2 className="text-xl font-semibold text-text-primary mb-2">{message.title}</h2>
+        <p className="text-text-secondary mb-4">{message.description}</p>
+        <p className="text-sm text-text-secondary">Currently available: Overview, Users, Budget, Compliance</p>
+      </div>
+    </div>
+  );
+};
 
 const dashboardRoutes = {
   path: 'd/*',
   element: <DashboardRoute />,
   children: [
-    /*
-    {
-      element: <FileDashboardView />,
-      children: [
-        {
-          index: true,
-          element: <EmptyVectorStorePreview />,
-        },
-        {
-          path: ':vectorStoreId',
-          element: <DataTableFilePreview />,
-        },
-      ],
-    },
-    {
-      path: 'files/*',
-      element: <FilesListView />,
-      children: [
-        {
-          index: true,
-          element: <EmptyFilePreview />,
-        },
-        {
-          path: ':fileId',
-          element: <FilePreview />,
-        },
-      ],
-    },
-    {
-      path: 'vector-stores/*',
-      element: <VectorStoreView />,
-      children: [
-        {
-          index: true,
-          element: <EmptyVectorStorePreview />,
-        },
-        {
-          path: ':vectorStoreId',
-          element: <VectorStorePreview />,
-        },
-      ],
-    },
-    */
     {
       path: 'prompts/*',
       element: <PromptsView />,
@@ -73,8 +57,54 @@ const dashboardRoutes = {
       ],
     },
     {
+      path: 'university/*',
+      element: <UniversityView />,
+      children: [
+        {
+          index: true,
+          element: <Navigate to="/d/university/overview" replace={true} />,
+        },
+        {
+          path: 'overview',
+          element: <OverviewView />,
+        },
+        {
+          path: 'users',
+          element: <UsersView />,
+        },
+        {
+          path: 'analytics',
+          element: isFeatureEnabled('analytics') ? <AnalyticsView /> : <MVPAccessDenied featureName="analytics" />,
+        },
+        {
+          path: 'budgets',
+          element: <BudgetsView />,
+        },
+        {
+          path: 'reports',
+          element: isFeatureEnabled('advancedReports') ? <ReportsView /> : <MVPAccessDenied featureName="advancedReports" />,
+        },
+        {
+          path: 'compliance',
+          element: <ComplianceView />,
+        },
+        {
+          path: 'settings',
+          element: isFeatureEnabled('systemSettings') ? <SettingsView /> : <MVPAccessDenied featureName="systemSettings" />,
+        },
+        {
+          path: 'debug',
+          element: <AuthDebug />,
+        },
+      ],
+    },
+    {
+      index: true,
+      element: <Navigate to="/d/university" replace={true} />,
+    },
+    {
       path: '*',
-      element: <Navigate to="/d/files" replace={true} />,
+      element: <Navigate to="/d/university" replace={true} />,
     },
   ],
 };

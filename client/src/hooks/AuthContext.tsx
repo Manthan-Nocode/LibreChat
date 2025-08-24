@@ -45,6 +45,15 @@ const AuthContextProvider = ({
   const { data: adminRole = null } = useGetRole(SystemRoles.ADMIN, {
     enabled: !!(isAuthenticated && user?.role === SystemRoles.ADMIN),
   });
+  const { data: superAdminRole = null } = useGetRole(SystemRoles.SUPER_ADMIN, {
+    enabled: !!(isAuthenticated && user?.role === SystemRoles.SUPER_ADMIN),
+  });
+  const { data: facultyRole = null } = useGetRole(SystemRoles.FACULTY, {
+    enabled: !!(isAuthenticated && user?.role === SystemRoles.FACULTY),
+  });
+  const { data: studentRole = null } = useGetRole(SystemRoles.STUDENT, {
+    enabled: !!(isAuthenticated && user?.role === SystemRoles.STUDENT),
+  });
 
   const navigate = useNavigate();
 
@@ -215,11 +224,14 @@ const AuthContextProvider = ({
       roles: {
         [SystemRoles.USER]: userRole,
         [SystemRoles.ADMIN]: adminRole,
+        [SystemRoles.SUPER_ADMIN]: superAdminRole,
+        [SystemRoles.FACULTY]: facultyRole,
+        [SystemRoles.STUDENT]: studentRole,
       },
       isAuthenticated,
     }),
 
-    [user, error, isAuthenticated, token, userRole, adminRole],
+    [user, error, isAuthenticated, token, userRole, adminRole, superAdminRole, facultyRole, studentRole],
   );
 
   return <AuthContext.Provider value={memoedValue}>{children}</AuthContext.Provider>;
