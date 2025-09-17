@@ -1,0 +1,649 @@
+{
+	"info": {
+		"_postman_id": "librechat-university-system",
+		"name": "LibreChat University System API",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"description": "Comprehensive API testing collection for LibreChat University System - User Management, Budget Control, Department Administration, and Analytics"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{jwt_token}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:3080/api",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "🔐 Authentication",
+			"item": [
+				{
+					"name": "1. User Login",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"email\": \"{{login_email}}\",\n\t\"password\": \"{{login_password}}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"description": "Authenticate user and get JWT token for subsequent API calls"
+					},
+					"response": []
+				},
+				{
+					"name": "2. Get Current User",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/user",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user"
+							]
+						},
+						"description": "Get current authenticated user information"
+					},
+					"response": []
+				},
+				{
+					"name": "3. User Logout",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/auth/logout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"logout"
+							]
+						},
+						"description": "Logout current user session"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "🎓 University System",
+			"item": [
+				{
+					"name": "1. System Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/university/health",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"health"
+							]
+						},
+						"description": "Check university system health and feature availability"
+					},
+					"response": []
+				},
+				{
+					"name": "2. Admin Budget Overview",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/university/admin/budget/overview",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"admin",
+								"budget",
+								"overview"
+							]
+						},
+						"description": "Get comprehensive budget overview for all departments (Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "3. Compliance Status",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/university/admin/compliance/status",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"admin",
+								"compliance",
+								"status"
+							]
+						},
+						"description": "Get compliance status for all departments (Admin only)"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "👥 User Management",
+			"item": [
+				{
+					"name": "1. Get All Users",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/university/users",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"users"
+							]
+						},
+						"description": "Get all university users with their departments and roles"
+					},
+					"response": []
+				},
+				{
+					"name": "2. Create User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"name\": \"John Doe\",\n\t\"email\": \"john.doe@university.edu\",\n\t\"password\": \"password123\",\n\t\"role\": \"FACULTY\",\n\t\"department\": \"Computer Science\",\n\t\"title\": \"Professor\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/university/users",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"users"
+							]
+						},
+						"description": "Create a new university user (Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "3. Update User",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"role\": \"DEPARTMENT_ADMIN\",\n\t\"department\": \"Engineering\",\n\t\"title\": \"Associate Professor\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/university/users/{{user_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"users",
+								"{{user_id}}"
+							]
+						},
+						"description": "Update user information (Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "4. Delete User",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/university/users/{{user_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"users",
+								"{{user_id}}"
+							]
+						},
+						"description": "Delete a user (Admin only)"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "🏢 Department Management",
+			"item": [
+				{
+					"name": "1. Get All Departments",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/university/departments",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"departments"
+							]
+						},
+						"description": "Get all university departments with statistics"
+					},
+					"response": []
+				},
+				{
+					"name": "2. Create Department",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"name\": \"Data Science\",\n\t\"code\": \"DS\",\n\t\"description\": \"Department of Data Science and Analytics\",\n\t\"head\": \"Dr. Jane Smith\",\n\t\"budget\": 50000,\n\t\"facultyCount\": 5,\n\t\"studentCount\": 120\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/university/departments",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"departments"
+							]
+						},
+						"description": "Create a new department (Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "3. Update Department",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"budget\": 60000,\n\t\"facultyCount\": 6,\n\t\"description\": \"Department of Data Science, Analytics, and Machine Learning\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/university/departments/{{department_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"departments",
+								"{{department_id}}"
+							]
+						},
+						"description": "Update department information (Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "4. Delete Department",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/university/departments/{{department_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"departments",
+								"{{department_id}}"
+							]
+						},
+						"description": "Delete a department (Admin only)"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "💰 Budget Management",
+			"item": [
+				{
+					"name": "1. Get Budgets",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/university/budgets",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"budgets"
+							]
+						},
+						"description": "Get all department budgets"
+					},
+					"response": []
+				},
+				{
+					"name": "2. Create Budget",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"department\": \"Computer Science\",\n\t\"total\": 100000,\n\t\"premium\": 40000,\n\t\"costOptimized\": 35000,\n\t\"emergency\": 25000,\n\t\"period\": {\n\t\t\"year\": 2025,\n\t\t\"month\": 9\n\t},\n\t\"notes\": \"Q3 Budget Allocation\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/university/budgets",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"budgets"
+							]
+						},
+						"description": "Create a new budget (Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "3. Update Budget",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"total\": 120000,\n\t\"premium\": 50000,\n\t\"costOptimized\": 40000,\n\t\"emergency\": 30000\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/university/budgets/{{budget_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"budgets",
+								"{{budget_id}}"
+							]
+						},
+						"description": "Update budget allocation (Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "4. Budget Transfer",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"fromDepartment\": \"Computer Science\",\n\t\"toDepartment\": \"Engineering\",\n\t\"amount\": 10000,\n\t\"type\": \"premium\",\n\t\"reason\": \"Cross-department project funding\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/university/budgets/transfer",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"budgets",
+								"transfer"
+							]
+						},
+						"description": "Transfer budget between departments (Admin only)"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "📊 Analytics & Reports",
+			"item": [
+				{
+					"name": "1. System Analytics",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/university/analytics/system",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"analytics",
+								"system"
+							]
+						},
+						"description": "Get system-wide analytics and usage statistics"
+					},
+					"response": []
+				},
+				{
+					"name": "2. Department Analytics",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/university/analytics/departments",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"analytics",
+								"departments"
+							]
+						},
+						"description": "Get department-specific analytics and performance metrics"
+					},
+					"response": []
+				},
+				{
+					"name": "3. Usage Report",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/university/analytics/usage?period=monthly&year=2025",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"analytics",
+								"usage"
+							],
+							"query": [
+								{
+									"key": "period",
+									"value": "monthly",
+									"description": "Reporting period (daily, weekly, monthly)"
+								},
+								{
+									"key": "year",
+									"value": "2025",
+									"description": "Year for report"
+								}
+							]
+						},
+						"description": "Generate usage reports with filtering options"
+					},
+					"response": []
+				},
+				{
+					"name": "4. Export Data",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"format\": \"csv\",\n\t\"type\": \"budget\",\n\t\"department\": \"Computer Science\",\n\t\"period\": {\n\t\t\"start\": \"2025-01-01\",\n\t\t\"end\": \"2025-12-31\"\n\t}\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/university/analytics/export",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"university",
+								"analytics",
+								"export"
+							]
+						},
+						"description": "Export data in various formats (CSV, JSON, Excel)"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "🔒 Core API Testing",
+			"item": [
+				{
+					"name": "1. Get Available Models",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/models",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"models"
+							]
+						},
+						"description": "Get available AI models"
+					},
+					"response": []
+				},
+				{
+					"name": "2. Get Endpoints",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/endpoints",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"endpoints"
+							]
+						},
+						"description": "Get available API endpoints configuration"
+					},
+					"response": []
+				},
+				{
+					"name": "3. Get User Balance",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/balance",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"balance"
+							]
+						},
+						"description": "Get current user balance information"
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

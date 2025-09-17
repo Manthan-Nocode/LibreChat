@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Auth Debug Test</title>
+</head>
+<body>
+    <h1>Authentication Debug Test</h1>
+    
+    <h2>Step 1: Test Login</h2>
+    <form id="loginForm">
+        <input type="text" id="email" placeholder="Email" value="admin@university.edu" style="width: 300px; padding: 8px; margin: 5px;"><br>
+        <input type="password" id="password" placeholder="Password" value="admin123" style="width: 300px; padding: 8px; margin: 5px;"><br>
+        <button type="submit" style="padding: 10px 20px; margin: 10px;">Login</button>
+    </form>
+    
+    <h2>Step 2: Check Cookies</h2>
+    <button id="checkCookies" style="padding: 10px 20px; margin: 10px;">Show Cookies</button>
+    <pre id="cookieDisplay" style="background: #f0f0f0; padding: 10px; margin: 10px;"></pre>
+    
+    <h2>Step 3: Test API Call</h2>
+    <button id="testApi" style="padding: 10px 20px; margin: 10px;">Test /api/config</button>
+    <pre id="apiResult" style="background: #f0f0f0; padding: 10px; margin: 10px;"></pre>
+    
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const result = await response.json();
+                console.log('Login result:', result);
+                alert('Login completed. Check console for details.');
+            } catch (error) {
+                console.error('Login error:', error);
+                alert('Login failed: ' + error.message);
+            }
+        });
+        
+        document.getElementById('checkCookies').addEventListener('click', () => {
+            const cookies = document.cookie.split(';').reduce((acc, cookie) => {
+                const [name, value] = cookie.trim().split('=');
+                acc[name] = value;
+                return acc;
+            }, {});
+            
+            document.getElementById('cookieDisplay').textContent = JSON.stringify(cookies, null, 2);
+        });
+        
+        document.getElementById('testApi').addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/config', {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+                
+                const result = await response.json();
+                console.log('API result:', result);
+                document.getElementById('apiResult').textContent = 
+                    `Status: ${response.status}\n` +
+                    `Headers: ${JSON.stringify([...response.headers.entries()], null, 2)}\n` +
+                    `Body: ${JSON.stringify(result, null, 2)}`;
+            } catch (error) {
+                console.error('API error:', error);
+                document.getElementById('apiResult').textContent = 'Error: ' + error.message;
+            }
+        });
+    </script>
+</body>
+</html>

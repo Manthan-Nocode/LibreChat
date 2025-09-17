@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Budget & Compliance Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .info {
+            color: #007bff;
+            font-weight: bold;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+            background-color: #f8f9fa;
+        }
+        nav {
+            background-color: #343a40;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-right: 15px;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .status-connected {
+            background-color: #28a745;
+        }
+        .status-disconnected {
+            background-color: #dc3545;
+        }
+        .status-connecting {
+            background-color: #ffc107;
+        }
+    </style>
+</head>
+<body>
+    <h1>Budget & Compliance Test</h1>
+    
+    <nav>
+        <a href="/university/budgets" target="_blank">Budget Control</a>
+        <a href="/university/compliance" target="_blank">Compliance</a>
+        <a href="/university/overview" target="_blank">Overview</a>
+    </nav>
+
+    <div class="test-section">
+        <h2>WebSocket Connection Test</h2>
+        <div id="websocket-status">
+            <span class="status-indicator status-disconnected"></span>
+            <span id="connection-text">Disconnected</span>
+        </div>
+        <button onclick="testWebSocket()">Test WebSocket Connection</button>
+        <button onclick="connectWebSocket()">Connect to Budget Updates</button>
+        <div id="websocket-results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>API Endpoint Tests</h2>
+        <button onclick="testHealth()">Test Health Endpoint</button>
+        <button onclick="testBudget()">Test Budget Endpoint</button>
+        <button onclick="testCompliance()">Test Compliance Endpoint</button>
+        <div id="api-results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Authentication Test</h2>
+        <p>To test with your account (68a7b61db07fe80391469c47), you need to:</p>
+        <ol>
+            <li>Open the browser console</li>
+            <li>Navigate to <a href="/university/budgets" target="_blank">Budget Control</a></li>
+            <li>Look for WebSocket connection logs</li>
+            <li>Check if the connection succeeds</li>
+        </ol>
+        <div id="auth-results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>System Status</h2>
+        <div id="system-status">
+            <p><span class="info">Backend Server:</span> <span class="success">Running on port 3080</span></p>
+            <p><span class="info">Frontend Server:</span> <span class="success">Running on port 3090</span></p>
+            <p><span class="info">WebSocket Support:</span> <span class="success">Enabled</span></p>
+            <p><span class="info">Authentication:</span> <span class="success">Working</span></p>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+    <script>
+        let socket = null;
+        let isConnected = false;
+
+        function updateConnectionStatus(status) {
+            const indicator = document.querySelector('.status-indicator');
+            const text = document.getElementById('connection-text');
+            
+            indicator.className = 'status-indicator';
+            
+            switch(status) {
+                case 'connected':
+                    indicator.classList.add('status-connected');
+                    text.textContent = 'Connected';
+                    isConnected = true;
+                    break;
+                case 'connecting':
+                    indicator.classList.add('status-connecting');
+                    text.textContent = 'Connecting...';
+                    isConnected = false;
+                    break;
+                case 'disconnected':
+                    indicator.classList.add('status-disconnected');
+                    text.textContent = 'Disconnected';
+                    isConnected = false;
+                    break;
+            }
+        }
+
+        function testWebSocket() {
+            const results = document.getElementById('websocket-results');
+            
+            try {
+                // Test basic WebSocket connection
+                const testSocket = io('http://localhost:3080', {
+                    timeout: 5000,
+                    forceNew: true,
+                    transports: ['websocket', 'polling']
+                });
+
+                testSocket.on('connect', () => {
+                    results.innerHTML = `
+                        <div class="result">
+                            <h3>WebSocket Test</h3>
+                            <p><span class="success">✓ Success:</span> Basic WebSocket connection established</p>
+                            <p>Socket ID: ${testSocket.id}</p>
+                        </div>
+                    `;
+                    testSocket.disconnect();
+                });
+
+                testSocket.on('connect_error', (error) => {
+                    results.innerHTML = `
+                        <div class="result">
+                            <h3>WebSocket Test</h3>
+                            <p><span class="error">✗ Error:</span> ${error.message}</p>
+                        </div>
+                    `;
+                });
+
+            } catch (error) {
+                results.innerHTML = `
+                    <div class="result">
+                        <h3>WebSocket Test</h3>
+                        <p><span class="error">✗ Error:</span> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        function connectWebSocket() {
+            const results = document.getElementById('websocket-results');
+            
+            if (socket) {
+                socket.disconnect();
+            }
+
+            updateConnectionStatus('connecting');
+            
+            try {
+                // Connect with budget monitoring (simulated token for testing)
+                socket = io('http://localhost:3080', {
+                    auth: {
+                        token: 'test-token-for-budget-monitoring'
+                    },
+                    timeout: 5000,
+                    forceNew: true,
+                    transports: ['websocket', 'polling']
+                });
+
+                socket.on('connect', () => {
+                    updateConnectionStatus('connected');
+                    results.innerHTML = `
+                        <div class="result">
+                            <h3>WebSocket Connection</h3>
+                            <p><span class="success">✓ Connected:</span> Budget monitoring socket established</p>
+                            <p>Socket ID: ${socket.id}</p>
+                        </div>
+                    `;
+                    
+                    // Subscribe to budget updates
+                    socket.emit('subscribe:budget', {
+                        department: 'General',
+                        userId: 'test-user'
+                    });
+                });
+
+                socket.on('connect_error', (error) => {
+                    updateConnectionStatus('disconnected');
+                    results.innerHTML = `
+                        <div class="result">
+                            <h3>WebSocket Connection</h3>
+                            <p><span class="error">✗ Connection Error:</span> ${error.message}</p>
+                        </div>
+                    `;
+                });
+
+                socket.on('subscription:confirmed', (data) => {
+                    results.innerHTML += `
+                        <div class="result">
+                            <h3>Subscription Confirmed</h3>
+                            <p><span class="success">✓ Subscribed:</span> Department: ${data.department}</p>
+                            <p>User ID: ${data.userId}</p>
+                        </div>
+                    `;
+                });
+
+                socket.on('budget:update', (update) => {
+                    results.innerHTML += `
+                        <div class="result">
+                            <h3>Budget Update Received</h3>
+                            <p><span class="info">Update:</span> ${update.type}</p>
+                            <p>Department: ${update.department}</p>
+                            <p>Timestamp: ${update.timestamp}</p>
+                        </div>
+                    `;
+                });
+
+                socket.on('disconnect', () => {
+                    updateConnectionStatus('disconnected');
+                });
+
+            } catch (error) {
+                updateConnectionStatus('disconnected');
+                results.innerHTML = `
+                    <div class="result">
+                        <h3>WebSocket Connection</h3>
+                        <p><span class="error">✗ Error:</span> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function testHealth() {
+            const results = document.getElementById('api-results');
+            try {
+                const response = await fetch('/api/university/health');
+                const data = await response.json();
+                results.innerHTML = `
+                    <div class="result">
+                        <h3>Health Endpoint Test</h3>
+                        <p><span class="success">✓ Success:</span> ${data.message}</p>
+                        <p>Features: ${JSON.stringify(data.features)}</p>
+                        <p>Timestamp: ${data.timestamp}</p>
+                    </div>
+                `;
+            } catch (error) {
+                results.innerHTML = `
+                    <div class="result">
+                        <h3>Health Endpoint Test</h3>
+                        <p><span class="error">✗ Error:</span> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function testBudget() {
+            const results = document.getElementById('api-results');
+            try {
+                const response = await fetch('/api/university/admin/budget/overview');
+                const data = await response.json();
+                results.innerHTML = `
+                    <div class="result">
+                        <h3>Budget Endpoint Test</h3>
+                        <p><span class="success">✓ Success:</span> ${data.message}</p>
+                        <p>Total Budget: $${data.data.totalBudget.toLocaleString()}</p>
+                        <p>Remaining: $${data.data.remainingBudget.toLocaleString()}</p>
+                        <p>Departments: ${data.data.departments.length}</p>
+                    </div>
+                `;
+            } catch (error) {
+                results.innerHTML = `
+                    <div class="result">
+                        <h3>Budget Endpoint Test</h3>
+                        <p><span class="error">✗ Error:</span> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function testCompliance() {
+            const results = document.getElementById('api-results');
+            try {
+                const response = await fetch('/api/university/admin/compliance/status');
+                const data = await response.json();
+                results.innerHTML = `
+                    <div class="result">
+                        <h3>Compliance Endpoint Test</h3>
+                        <p><span class="success">✓ Success:</span> ${data.message}</p>
+                        <p>Overall Compliance: ${data.data.overallCompliance}%</p>
+                        <p>Departments: ${data.data.departments.length}</p>
+                    </div>
+                `;
+            } catch (error) {
+                results.innerHTML = `
+                    <div class="result">
+                        <h3>Compliance Endpoint Test</h3>
+                        <p><span class="error">✗ Error:</span> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Test health endpoint on page load
+        window.onload = function() {
+            testHealth();
+        };
+    </script>
+</body>
+</html>

@@ -18,20 +18,29 @@ const { checkMigrations } = require('./services/start/migration');
 const initializeMCPs = require('./services/initializeMCPs');
 const configureSocialLogins = require('./socialLogins');
 const AppService = require('./services/AppService');
+const webSocketService = require('./services/WebSocketService');
 const staticCache = require('./utils/staticCache');
 const noIndex = require('./middleware/noIndex');
 const routes = require('./routes');
+const portManager = require('./utils/portManager');
+const enhancedErrorHandler = require('./middleware/enhancedErrorHandler');
 
 const { PORT, HOST, ALLOW_SOCIAL_LOGIN, DISABLE_COMPRESSION, TRUST_PROXY } = process.env ?? {};
 
 // Allow PORT=0 to be used for automatic free port assignment
-const port = isNaN(Number(PORT)) ? 3080 : Number(PORT);
+const preferredPort = isNaN(Number(PORT)) ? 3080 : Number(PORT);
 const host = HOST || 'localhost';
 const trusted_proxy = Number(TRUST_PROXY) || 1; /* trust first proxy by default */
 
 const app = express();
 
+// Initialize WebSocket service for deep admin-user integration
+let webSocketComponents = null;
+
 const startServer = async () => {
+  // Initialize enhanced error handler
+  enhancedErrorHandler.initialize();
+
   if (typeof Bun !== 'undefined') {
     axios.defaults.headers.common['Accept-Encoding'] = 'gzip';
   }
@@ -46,6 +55,23 @@ const startServer = async () => {
   app.set('trust proxy', trusted_proxy);
 
   await AppService(app);
+
+  // Initialize WebSocket service with real-time sync
+  try {
+    webSocketComponents = await webSocketService.initialize(app);
+    logger.info('ðŸ”„ WebSocket service with deep admin-user integration initialized');
+    
+    // Add activity tracking middleware to all routes
+    const activityTrackingMiddleware = webSocketComponents.activityTracker.trackActivity();
+    app.use('/api', activityTrackingMiddleware);
+    
+    // Make WebSocket components available to routes
+    app.locals.webSocket = webSocketComponents;
+    
+  } catch (error) {
+    logger.error('âŒ Failed to initialize WebSocket service:', error);
+    // Continue without WebSocket if it fails
+  }
 
   const indexPath = path.join(app.locals.paths.dist, 'index.html');
   const indexHTML = fs.readFileSync(indexPath, 'utf8');
@@ -122,6 +148,9 @@ const startServer = async () => {
   app.use('/api/mcp', routes.mcp);
   app.use('/api/university', routes.university);
 
+  // Health check endpoints for monitoring
+  app.use('/api/health', require('../routes/health'));
+
   app.use(ErrorController);
 
   app.use((req, res) => {
@@ -138,57 +167,69 @@ const startServer = async () => {
     res.send(updatedIndexHtml);
   });
 
-  app.listen(port, host, () => {
-    if (host === '0.0.0.0') {
-      logger.info(
-        `Server listening on all interfaces at port ${port}. Use http://localhost:${port} to access it`,
-      );
-    } else {
-      logger.info(`Server listening at http://${host == '0.0.0.0' ? 'localhost' : host}:${port}`);
-    }
+  // Get available port with fallback strategy
+  try {
+    const portInfo = await portManager.getAvailablePort(preferredPort);
+    const actualPort = portInfo.port;
 
-    initializeMCPs(app).then(() => checkMigrations());
-  });
+    // Start server with WebSocket support or fallback to regular Express
+    if (webSocketComponents && webSocketComponents.httpServer) {
+      webSocketComponents.httpServer.listen(actualPort, host, () => {
+        if (host === '0.0.0.0') {
+          logger.info(
+            `Server with WebSocket support listening on all interfaces at port ${actualPort}. Use http://localhost:${actualPort} to access it`,
+          );
+        } else {
+          logger.info(`Server with WebSocket support listening at http://${host == '0.0.0.0' ? 'localhost' : host}:${actualPort}`);
+        }
+
+        if (portInfo.fallback) {
+          logger.warn(`🔄 Using fallback port ${actualPort} (preferred ${preferredPort} was in use)`);
+        }
+
+        initializeMCPs(app).then(() => checkMigrations());
+      });
+    } else {
+      // Fallback to regular Express server if WebSocket initialization failed
+      app.listen(actualPort, host, () => {
+        if (host === '0.0.0.0') {
+          logger.info(
+            `Server listening on all interfaces at port ${actualPort}. Use http://localhost:${actualPort} to access it`,
+          );
+        } else {
+          logger.info(`Server listening at http://${host == '0.0.0.0' ? 'localhost' : host}:${actualPort}`);
+        }
+
+        if (portInfo.fallback) {
+          logger.warn(`🔄 Using fallback port ${actualPort} (preferred ${preferredPort} was in use)`);
+        }
+
+        initializeMCPs(app).then(() => checkMigrations());
+      });
+    }
+  } catch (error) {
+    logger.error('❌ Failed to start server:', error);
+    logger.error('🔄 Attempting to start with default port...');
+
+    // Fallback to simple port usage
+    const fallbackPort = preferredPort;
+    if (webSocketComponents && webSocketComponents.httpServer) {
+      webSocketComponents.httpServer.listen(fallbackPort, host, () => {
+        logger.info(`🔧 Server started on fallback port ${fallbackPort}`);
+        initializeMCPs(app).then(() => checkMigrations());
+      });
+    } else {
+      app.listen(fallbackPort, host, () => {
+        logger.info(`🔧 Server started on fallback port ${fallbackPort}`);
+        initializeMCPs(app).then(() => checkMigrations());
+      });
+    }
+  }
 };
 
 startServer();
 
-let messageCount = 0;
-process.on('uncaughtException', (err) => {
-  if (!err.message.includes('fetch failed')) {
-    logger.error('There was an uncaught error:', err);
-  }
-
-  if (err.message.includes('abort')) {
-    logger.warn('There was an uncatchable AbortController error.');
-    return;
-  }
-
-  if (err.message.includes('GoogleGenerativeAI')) {
-    logger.warn(
-      '\n\n`GoogleGenerativeAI` errors cannot be caught due to an upstream issue, see: https://github.com/google-gemini/generative-ai-js/issues/303',
-    );
-    return;
-  }
-
-  if (err.message.includes('fetch failed')) {
-    if (messageCount === 0) {
-      logger.warn('Meilisearch error, search will be disabled');
-      messageCount++;
-    }
-
-    return;
-  }
-
-  if (err.message.includes('OpenAIError') || err.message.includes('ChatCompletionMessage')) {
-    logger.error(
-      '\n\nAn Uncaught `OpenAIError` error may be due to your reverse-proxy setup or stream configuration, or a bug in the `openai` node package.',
-    );
-    return;
-  }
-
-  process.exit(1);
-});
+// Note: Global error handling is now managed by enhancedErrorHandler
 
 /** Export app for easier testing purposes */
 module.exports = app;

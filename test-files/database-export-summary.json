@@ -1,0 +1,142 @@
+{
+  "timestamp": "2025-09-13T16:00:35.485Z",
+  "database": {
+    "name": "LibreChat",
+    "collections": 33,
+    "totalSizeMB": "0.00"
+  },
+  "tables": {
+    "sessions": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "departments": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "aclentries": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "roles": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "conversations": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "transactions": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "groups": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "apiusagelogs": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "conversationtags": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "agentcategories": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "universitybudgets": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "memoryentries": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "messages": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "universityquotas": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "balances": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "keys": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "presets": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "projects": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "accessroles": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "assistants": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "pluginauths": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "banners": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "tokens": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "auditlogs": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "sharedlinks": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "users": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "universityusages": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "toolcalls": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "actions": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "prompts": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "promptgroups": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "agents": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    },
+    "files": {
+      "error": "mongoose.connection.db.collection(...).stats is not a function",
+      "canExport": false
+    }
+  }
+}

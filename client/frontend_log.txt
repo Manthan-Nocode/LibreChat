@@ -1,0 +1,18 @@
+npm error config prefix cannot be changed from project config: C:\Users\manth\Downloads\University AI\LibreChat\.npmrc.
+
+> @extensionlabs/frontend@v0.8.0-rc2 dev
+> cross-env NODE_ENV=development vite
+
+[31merror when starting dev server:
+Error: Port 3090 is already in use
+    at Server.onError (file:///C:/Users/manth/Downloads/University%20AI/LibreChat/node_modules/vite/dist/node/chunks/dep-Bn81Esdm.js:25023:18)
+    at Server.emit (node:events:518:28)
+    at emitErrorNT (node:net:1973:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)[39m
+npm error Lifecycle script `dev` failed with error:
+npm error code 1
+npm error path C:\Users\manth\Downloads\University AI\LibreChat\client
+npm error workspace @extensionlabs/frontend@v0.8.0-rc2
+npm error location C:\Users\manth\Downloads\University AI\LibreChat\client
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c cross-env NODE_ENV=development vite

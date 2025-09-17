@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Admin Redirect</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f5f5f5;
+        }
+        .container {
+            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .links {
+            margin-top: 30px;
+        }
+        .links a {
+            display: inline-block;
+            margin: 10px;
+            padding: 12px 24px;
+            background-color: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        .links a:hover {
+            background-color: #0056b3;
+        }
+        .budget-link {
+            background-color: #28a745;
+        }
+        .budget-link:hover {
+            background-color: #1e7e34;
+        }
+        .compliance-link {
+            background-color: #dc3545;
+        }
+        .compliance-link:hover {
+            background-color: #c82333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>University Admin Pages</h1>
+        <p>The university admin pages have moved to a new location.</p>
+        <p>Please use the links below to access the correct pages:</p>
+        
+        <div class="links">
+            <a href="/d/university/budgets" class="budget-link">Budget Control</a>
+            <a href="/d/university/compliance" class="compliance-link">Compliance</a>
+        </div>
+        
+        <p style="margin-top: 30px; color: #666; font-size: 14px;">
+            You will be automatically redirected in 5 seconds...
+        </p>
+    </div>
+    
+    <script>
+        // Check if we came from the old URL
+        if (window.location.pathname.includes('/university/admin/')) {
+            const path = window.location.pathname.split('/').pop();
+            if (path === 'budgets') {
+                window.location.href = '/d/university/budgets';
+            } else if (path === 'compliance') {
+                window.location.href = '/d/university/compliance';
+            } else {
+                window.location.href = '/d/university';
+            }
+        }
+    </script>
+</body>
+</html>

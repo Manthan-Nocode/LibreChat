@@ -233,6 +233,251 @@ router.get('/users', async (req, res) => {
   }
 });
 
+// GET /api/university/admin/users/export - Export users data
+router.get('/users/export', async (req, res) => {
+  try {
+    const { format = 'excel', section = 'university' } = req.query;
+
+    // Get users with their analytics data
+    const users = await User.find().select('-password -refreshToken').lean();
+
+    // Get usage analytics for each user (last 30 days)
+    const userIds = users.map(user => user._id);
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    const usageStats = await UniversityUsage.aggregate([
+      {
+        $match: {
+          userId: { $in: userIds },
+          requestTime: { $gte: thirtyDaysAgo }
+        }
+      },
+      {
+        $group: {
+          _id: '$userId',
+          totalCost: { $sum: '$cost.total' },
+          totalTokens: { $sum: '$tokensUsed.total' },
+          totalRequests: { $sum: 1 },
+          lastActivity: { $max: '$requestTime' }
+        }
+      }
+    ]);
+
+    // Get quota information
+    const quotas = await UniversityQuota.find({
+      userId: { $in: userIds }
+    }).lean();
+
+    if (format === 'excel') {
+      // Create Excel workbook with proper formatting
+      const ExcelJS = require('exceljs');
+      const workbook = new ExcelJS.Workbook();
+
+      // Create main users sheet
+      const usersSheet = workbook.addWorksheet('Users');
+
+      // Define header row with proper styling
+      const headers = [
+        { header: 'User ID', key: 'id', width: 15 },
+        { header: 'Name', key: 'name', width: 20 },
+        { header: 'Email', key: 'email', width: 30 },
+        { header: 'Role', key: 'role', width: 15 },
+        { header: 'Department', key: 'department', width: 20 },
+        { header: 'Status', key: 'status', width: 12 },
+        { header: 'Email Verified', key: 'emailVerified', width: 15 },
+        { header: 'Monthly Budget ($)', key: 'monthlyBudget', width: 18 },
+        { header: 'Daily Token Limit', key: 'dailyTokenLimit', width: 18 },
+        { header: 'Current Spent ($)', key: 'currentSpent', width: 18 },
+        { header: 'Budget Usage (%)', key: 'budgetUsage', width: 15 },
+        { header: 'Tokens Used', key: 'tokensUsed', width: 15 },
+        { header: 'Total Requests', key: 'totalRequests', width: 15 },
+        { header: 'Total Cost ($)', key: 'totalCost', width: 15 },
+        { header: 'Last Active', key: 'lastActive', width: 20 },
+        { header: 'Account Created', key: 'createdAt', width: 20 },
+        { header: 'Provider', key: 'provider', width: 12 }
+      ];
+
+      usersSheet.columns = headers;
+
+      // Style the header row
+      const headerRow = usersSheet.getRow(1);
+      headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2E86C1' } };
+      headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
+      headerRow.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' }
+      };
+
+      // Add user data rows
+      users.forEach(user => {
+        const usage = usageStats.find(u => u._id.toString() === user._id.toString()) || {
+          totalCost: 0,
+          totalTokens: 0,
+          totalRequests: 0,
+          lastActivity: null
+        };
+
+        const quota = quotas.find(q => q.userId.toString() === user._id.toString());
+
+        // Set default quotas based on role
+        const defaultQuotas = {
+          monthlyBudget: user.role === 'admin' ? 500 : user.role === 'faculty' ? 100 : 25,
+          dailyTokenLimit: user.role === 'admin' ? 100000 : user.role === 'faculty' ? 50000 : 10000
+        };
+
+        const monthlyBudget = quota?.monthlyQuotas?.premium?.allocated || defaultQuotas.monthlyBudget;
+        const currentSpent = usage.totalCost;
+        const budgetUsage = monthlyBudget > 0 ? ((currentSpent / monthlyBudget) * 100).toFixed(1) : '0';
+
+        const row = usersSheet.addRow({
+          id: user._id.toString(),
+          name: user.name || '',
+          email: user.email || '',
+          role: user.role || 'user',
+          department: user.department || 'Unassigned',
+          status: user.isEnabled !== false ? 'Active' : 'Inactive',
+          emailVerified: user.emailVerified ? 'Yes' : 'No',
+          monthlyBudget: monthlyBudget,
+          dailyTokenLimit: quota?.dailyLimits?.tokens?.allocated || defaultQuotas.dailyTokenLimit,
+          currentSpent: currentSpent,
+          budgetUsage: budgetUsage,
+          tokensUsed: usage.totalTokens,
+          totalRequests: usage.totalRequests,
+          totalCost: usage.totalCost,
+          lastActive: usage.lastActivity ? new Date(usage.lastActivity).toLocaleDateString() : 'Never',
+          createdAt: user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '',
+          provider: user.provider || 'local'
+        });
+
+        // Style data rows
+        row.font = { size: 11 };
+        row.alignment = { vertical: 'middle' };
+        row.border = {
+          top: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+          right: { style: 'thin' }
+        };
+
+        // Add conditional formatting for budget usage
+        const usageCell = row.getCell('budgetUsage');
+        const usageValue = parseFloat(usageCell.value);
+        if (usageValue > 100) {
+          usageCell.font = { color: { argb: 'FFFF0000' }, bold: true };
+        } else if (usageValue > 80) {
+          usageCell.font = { color: { argb: 'FFFFA500' } };
+        }
+      });
+
+      // Create summary sheet
+      const summarySheet = workbook.addWorksheet('Summary');
+
+      const summaryHeaders = [
+        { header: 'Metric', key: 'metric', width: 20 },
+        { header: 'Value', key: 'value', width: 15 },
+        { header: 'Description', key: 'description', width: 40 }
+      ];
+
+      summarySheet.columns = summaryHeaders;
+
+      // Style summary header
+      const summaryHeaderRow = summarySheet.getRow(1);
+      summaryHeaderRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      summaryHeaderRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF27AE60' } };
+      summaryHeaderRow.alignment = { vertical: 'middle', horizontal: 'center' };
+
+      // Calculate summary statistics
+      const totalUsers = users.length;
+      const activeUsers = users.filter(u => u.isEnabled !== false).length;
+      const facultyUsers = users.filter(u => u.role === 'faculty').length;
+      const studentUsers = users.filter(u => u.role === 'student').length;
+      const adminUsers = users.filter(u => u.role === 'admin').length;
+      const totalSpent = usageStats.reduce((sum, u) => sum + u.totalCost, 0);
+      const totalRequests = usageStats.reduce((sum, u) => sum + u.totalRequests, 0);
+      const totalTokens = usageStats.reduce((sum, u) => sum + u.totalTokens, 0);
+
+      const summaryData = [
+        { metric: 'Total Users', value: totalUsers, description: 'Total number of registered users' },
+        { metric: 'Active Users', value: activeUsers, description: 'Users with active accounts' },
+        { metric: 'Administrators', value: adminUsers, description: 'Users with admin privileges' },
+        { metric: 'Faculty Members', value: facultyUsers, description: 'Faculty and staff users' },
+        { metric: 'Students', value: studentUsers, description: 'Student users' },
+        { metric: 'Total Spent ($)', value: totalSpent.toFixed(2), description: 'Total amount spent across all users' },
+        { metric: 'Total Requests', value: totalRequests, description: 'Total API requests made' },
+        { metric: 'Total Tokens Used', value: totalTokens.toLocaleString(), description: 'Total tokens consumed' }
+      ];
+
+      summaryData.forEach(data => {
+        const row = summarySheet.addRow(data);
+        row.font = { size: 11 };
+        row.alignment = { vertical: 'middle' };
+      });
+
+      // Generate filename with date and section name
+      const today = new Date();
+      const dateStr = today.toISOString().split('T')[0];
+      const sectionName = section.charAt(0).toUpperCase() + section.slice(1);
+      const filename = `${sectionName}_Users_Export_${dateStr}.xlsx`;
+
+      // Set response headers for Excel download
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+
+      // Send Excel file
+      await workbook.xlsx.write(res);
+      res.end();
+
+    } else {
+      // Fallback to CSV format
+      const csvHeader = [
+        'Name', 'Email', 'Role', 'Department', 'Status', 'Monthly Budget ($)',
+        'Daily Token Limit', 'Current Spent ($)', 'Tokens Used', 'Total Requests',
+        'Total Cost ($)', 'Last Active', 'Account Created'
+      ].join(',') + '\n';
+
+      const csvRows = users.map(user => {
+        const usage = usageStats.find(u => u._id.toString() === user._id.toString()) || {
+          totalCost: 0, totalTokens: 0, totalRequests: 0, lastActivity: null
+        };
+        const quota = quotas.find(q => q.userId.toString() === user._id.toString());
+
+        return [
+          `"${user.name || ''}"`,
+          `"${user.email || ''}"`,
+          `"${user.role || 'user'}"`,
+          `"${user.department || 'Unassigned'}"`,
+          `"${user.isEnabled !== false ? 'Active' : 'Inactive'}"`,
+          `"${quota?.monthlyQuotas?.premium?.allocated || (user.role === 'admin' ? 500 : user.role === 'faculty' ? 100 : 25)}"`,
+          `"${quota?.dailyLimits?.tokens?.allocated || (user.role === 'admin' ? 100000 : user.role === 'faculty' ? 50000 : 10000)}"`,
+          `"${usage.totalCost}"`,
+          `"${usage.totalTokens}"`,
+          `"${usage.totalRequests}"`,
+          `"${usage.totalCost}"`,
+          `"${usage.lastActivity ? new Date(usage.lastActivity).toISOString().split('T')[0] : 'Never'}"`,
+          `"${user.createdAt ? new Date(user.createdAt).toISOString().split('T')[0] : ''}"`
+        ].join(',');
+      }).join('\n');
+
+      const csvContent = csvHeader + csvRows;
+
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename=${section}_users_export_${new Date().toISOString().split('T')[0]}.csv`);
+      res.send(csvContent);
+    }
+  } catch (error) {
+    console.error('Export users error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to export users data',
+      error: error.message
+    });
+  }
+});
+
 // GET /api/university/admin/users/:userId - Get detailed user info
 router.get('/users/:userId', async (req, res) => {
   try {
@@ -694,79 +939,6 @@ router.get('/compliance', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to fetch compliance data',
-      error: error.message
-    });
-  }
-});
-
-// Export users data - COMPREHENSIVE EXPORT WITH ALL INFORMATION
-router.get('/users/export', async (req, res) => {
-  try {
-    const users = await User.find().select('-password -refreshToken').lean();
-    
-    // Create COMPREHENSIVE CSV content with ALL user information
-    const csvHeader = [
-      'Name',
-      'Email', 
-      'Role',
-      'Department',
-      'Status',
-      'Email Verified',
-      'Monthly Budget ($)',
-      'Daily Token Limit',
-      'Current Spent ($)', 
-      'Tokens Used',
-      'Total Requests',
-      'Total Cost ($)',
-      'Last Active',
-      'Account Created',
-      'Last Updated',
-      'Provider',
-      'Avatar URL',
-      'Preferences',
-      'Plugin Settings'
-    ].join(',') + '\n';
-    
-    const csvRows = users.map(user => {
-      // Safely access nested properties with defaults
-      const quota = user.quota || {};
-      const stats = user.stats || {};
-      const preferences = user.preferences ? JSON.stringify(user.preferences).replace(/"/g, '""') : '';
-      const plugins = user.plugins ? JSON.stringify(user.plugins).replace(/"/g, '""') : '';
-      
-      return [
-        `"${user.name || ''}"`,
-        `"${user.email || ''}"`,
-        `"${user.role || 'user'}"`,
-        `"${user.department || 'Unassigned'}"`,
-        `"${user.isEnabled !== undefined ? (user.isEnabled ? 'Active' : 'Inactive') : 'Active'}"`,
-        `"${user.emailVerified ? 'Yes' : 'No'}"`,
-        `"${quota.monthlyBudget || 0}"`,
-        `"${quota.dailyTokenLimit || 0}"`,
-        `"${quota.currentSpent || 0}"`,
-        `"${quota.tokensUsed || 0}"`,
-        `"${stats.totalRequests || 0}"`,
-        `"${stats.totalCost || 0}"`,
-        `"${stats.lastActive ? new Date(stats.lastActive).toISOString() : 'Never'}"`,
-        `"${user.createdAt ? new Date(user.createdAt).toISOString() : ''}"`,
-        `"${user.updatedAt ? new Date(user.updatedAt).toISOString() : ''}"`,
-        `"${user.provider || 'local'}"`,
-        `"${user.avatar || ''}"`,
-        `"${preferences}"`,
-        `"${plugins}"`
-      ].join(',');
-    }).join('\n');
-    
-    const csvContent = csvHeader + csvRows;
-    
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', `attachment; filename=university-users-comprehensive-${new Date().toISOString().split('T')[0]}.csv`);
-    res.send(csvContent);
-  } catch (error) {
-    console.error('Export users error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to export users data',
       error: error.message
     });
   }

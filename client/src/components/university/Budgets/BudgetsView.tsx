@@ -1,20 +1,27 @@
 import { useState, useEffect } from 'react';
-import { 
-  DollarSign, 
-  Plus, 
-  Edit, 
-  Trash2, 
-  AlertTriangle, 
+import {
+  DollarSign,
+  Plus,
+  Edit,
+  Trash2,
+  AlertTriangle,
   TrendingUp,
   TrendingDown,
   Search,
   Filter,
   Download,
-  X
+  X,
+  Save,
+  Settings
 } from 'lucide-react';
+import BudgetSlider from './BudgetSlider';
 import { cn } from '~/utils';
 import { useAuthContext } from '~/hooks';
 import { useToastContext } from '@librechat/client';
+import { Button } from '~/components/ui/button';
+import { Input } from '~/components/ui/input';
+import { Card, CardHeader, CardTitle, CardContent } from '~/components/ui/card';
+import { Badge } from '~/components/ui/badge';
 
 interface BudgetItem {
   id: string;
@@ -48,6 +55,8 @@ export default function BudgetsView() {
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingBudget, setEditingBudget] = useState<BudgetItem | null>(null);
+  const [inlineEditingId, setInlineEditingId] = useState<string | null>(null);
+  const [inlineEditData, setInlineEditData] = useState<Partial<BudgetItem> | null>(null);
   
   const { token } = useAuthContext();
   const { showToast } = useToastContext();
@@ -177,7 +186,7 @@ export default function BudgetsView() {
 
   const handleDeleteBudget = async (budgetId: string) => {
     if (!confirm('Are you sure you want to delete this budget?')) return;
-    
+
     try {
       const response = await fetch(`/api/university/budget/${budgetId}`, {
         method: 'DELETE',
@@ -195,6 +204,45 @@ export default function BudgetsView() {
       showToast({ message: 'Budget deleted successfully', status: 'success' });
     } catch (error) {
       showToast({ message: `Delete failed: ${error.message}`, status: 'error' });
+    }
+  };
+
+  const startInlineEdit = (budget: BudgetItem) => {
+    setInlineEditingId(budget.id);
+    setInlineEditData({
+      monthlyLimit: budget.monthlyLimit,
+      dailyLimit: budget.dailyLimit
+    });
+  };
+
+  const cancelInlineEdit = () => {
+    setInlineEditingId(null);
+    setInlineEditData(null);
+  };
+
+  const saveInlineEdit = async (budgetId: string) => {
+    if (!inlineEditData) return;
+
+    try {
+      const response = await fetch(`/api/university/budget/${budgetId}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(inlineEditData)
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update budget');
+      }
+
+      await fetchBudgetData();
+      setInlineEditingId(null);
+      setInlineEditData(null);
+      showToast({ message: 'Budget updated successfully', status: 'success' });
+    } catch (error) {
+      showToast({ message: `Update failed: ${error.message}`, status: 'error' });
     }
   };
 
@@ -359,10 +407,38 @@ export default function BudgetsView() {
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <div className="text-text-primary">{formatCurrency(budget.monthlyLimit)}</div>
+                      {inlineEditingId === budget.id ? (
+                        <div className="space-y-2 min-w-[250px]">
+                          <BudgetSlider
+                            label="Monthly Limit"
+                            value={inlineEditData?.monthlyLimit || budget.monthlyLimit}
+                            onChange={(value) => setInlineEditData(prev => ({ ...prev, monthlyLimit: value }))}
+                            min={0}
+                            max={50000}
+                            step={100}
+                            currency={true}
+                          />
+                        </div>
+                      ) : (
+                        <div className="text-text-primary">{formatCurrency(budget.monthlyLimit)}</div>
+                      )}
                     </td>
                     <td className="py-3 px-4">
-                      <div className="text-text-primary">{formatCurrency(budget.dailyLimit)}</div>
+                      {inlineEditingId === budget.id ? (
+                        <div className="space-y-2 min-w-[250px]">
+                          <BudgetSlider
+                            label="Daily Limit"
+                            value={inlineEditData?.dailyLimit || budget.dailyLimit}
+                            onChange={(value) => setInlineEditData(prev => ({ ...prev, dailyLimit: value }))}
+                            min={0}
+                            max={5000}
+                            step={10}
+                            currency={true}
+                          />
+                        </div>
+                      ) : (
+                        <div className="text-text-primary">{formatCurrency(budget.dailyLimit)}</div>
+                      )}
                     </td>
                     <td className="py-3 px-4">
                       <div className="text-text-primary">{budget.userCount} users</div>
@@ -374,20 +450,48 @@ export default function BudgetsView() {
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2">
-                        <button 
-                          onClick={() => handleEditBudget(budget)}
-                          className="p-1 rounded text-text-secondary hover:text-text-primary hover:bg-surface-hover"
-                          title="Edit Budget"
-                        >
-                          <Edit className="h-4 w-4" />
-                        </button>
-                        <button 
-                          onClick={() => handleDeleteBudget(budget.id)}
-                          className="p-1 rounded text-text-secondary hover:text-red-600 hover:bg-surface-hover"
-                          title="Delete Budget"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        {inlineEditingId === budget.id ? (
+                          <>
+                            <button
+                              onClick={() => saveInlineEdit(budget.id)}
+                              className="p-1 rounded text-green-600 hover:text-green-700 hover:bg-green-50"
+                              title="Save Changes"
+                            >
+                              <Save className="h-4 w-4" />
+                            </button>
+                            <button
+                              onClick={cancelInlineEdit}
+                              className="p-1 rounded text-red-600 hover:text-red-700 hover:bg-red-50"
+                              title="Cancel"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() => startInlineEdit(budget)}
+                              className="p-1 rounded text-text-secondary hover:text-blue-600 hover:bg-blue-50"
+                              title="Quick Edit Budget"
+                            >
+                              <Edit className="h-4 w-4" />
+                            </button>
+                            <button
+                              onClick={() => handleEditBudget(budget)}
+                              className="p-1 rounded text-text-secondary hover:text-purple-600 hover:bg-purple-50"
+                              title="Advanced Edit"
+                            >
+                              <Settings className="h-4 w-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteBudget(budget.id)}
+                              className="p-1 rounded text-text-secondary hover:text-red-600 hover:bg-surface-hover"
+                              title="Delete Budget"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

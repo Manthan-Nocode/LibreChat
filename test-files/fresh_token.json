@@ -1,0 +1,10 @@
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4YTdiNjFkYjA3ZmU4MDM5MTQ2OWM0NyIsInVzZXJuYW1lIjoiIiwicHJvdmlkZXIiOiJsb2NhbCIsImVtYWlsIjoibWFudGhhbnRpd2FyaUB6b2hvbWFpbC5pbiIsInJvbGUiOiJTVVBFUl9BRE1JTiIsImlhdCI6MTc1Nzc3NTk2MywiZXhwIjoxNzU3Nzc2ODYzfQ.cGQEO9sJjd61cjBREHFwctBJkrFg2O-DQq4Qs1mmugU",
+  "user": {
+    "id": "68a7b61db07fe80391469c47",
+    "name": "Manthan Tiwari",
+    "email": "manthantiwari@zohomail.in",
+    "role": "SUPER_ADMIN"
+  },
+  "generatedAt": "2025-09-13T15:06:03.636Z"
+}

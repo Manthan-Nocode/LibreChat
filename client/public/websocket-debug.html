@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket Debug Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .info {
+            color: #007bff;
+            font-weight: bold;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .log {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 10px;
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .status.connected {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.disconnected {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.connecting {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+    </style>
+</head>
+<body>
+    <h1>WebSocket Debug Test</h1>
+    
+    <div class="test-section">
+        <h2>Authentication Test</h2>
+        <p>First, let's test if we can get a valid authentication token from the application:</p>
+        <button onclick="testAuthToken()">Test Auth Token</button>
+        <div id="auth-results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>WebSocket Connection Test</h2>
+        <div id="connection-status" class="status disconnected">Disconnected</div>
+        <button onclick="testWebSocketConnection()">Test WebSocket Connection</button>
+        <button onclick="connectWithToken()">Connect with Token</button>
+        <button onclick="disconnect()">Disconnect</button>
+        <div id="connection-results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>WebSocket Logs</h2>
+        <div id="websocket-logs" class="log">WebSocket logs will appear here...</div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+    <script>
+        let socket = null;
+        let authToken = null;
+
+        function log(message, type = 'info') {
+            const logs = document.getElementById('websocket-logs');
+            const timestamp = new Date().toLocaleTimeString();
+            const color = type === 'error' ? '#dc3545' : type === 'success' ? '#28a745' : '#007bff';
+            logs.innerHTML += `<div style="color: ${color}">[${timestamp}] ${message}</div>`;
+            logs.scrollTop = logs.scrollHeight;
+        }
+
+        function updateConnectionStatus(status) {
+            const statusDiv = document.getElementById('connection-status');
+            statusDiv.className = `status ${status}`;
+            statusDiv.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+        }
+
+        async function testAuthToken() {
+            const results = document.getElementById('auth-results');
+            
+            try {
+                // Try to get token from localStorage (common place for JWT tokens)
+                const possibleTokenKeys = [
+                    'token',
+                    'auth_token',
+                    'jwt_token',
+                    'access_token',
+                    'librechat_token'
+                ];
+                
+                let foundToken = null;
+                let tokenKey = null;
+                
+                for (const key of possibleTokenKeys) {
+                    const token = localStorage.getItem(key);
+                    if (token) {
+                        foundToken = token;
+                        tokenKey = key;
+                        break;
+                    }
+                }
+                
+                if (foundToken) {
+                    authToken = foundToken;
+                    results.innerHTML = `
+                        <div class="status success">
+                            <strong>Token Found!</strong><br>
+                            Key: ${tokenKey}<br>
+                            Token: ${foundToken.substring(0, 50)}...<br>
+                            Length: ${foundToken.length} characters
+                        </div>
+                    `;
+                    log(`Found auth token in localStorage: ${tokenKey}`, 'success');
+                } else {
+                    results.innerHTML = `
+                        <div class="status disconnected">
+                            <strong>No Token Found</strong><br>
+                            Checked keys: ${possibleTokenKeys.join(', ')}<br>
+                            Please log in first to get a token
+                        </div>
+                    `;
+                    log('No auth token found in localStorage', 'error');
+                }
+            } catch (error) {
+                results.innerHTML = `
+                    <div class="status disconnected">
+                        <strong>Error:</strong> ${error.message}
+                    </div>
+                `;
+                log(`Error testing auth token: ${error.message}`, 'error');
+            }
+        }
+
+        function testWebSocketConnection() {
+            log('Testing basic WebSocket connection without auth...');
+            
+            try {
+                const testSocket = io('http://localhost:3080', {
+                    timeout: 5000,
+                    forceNew: true,
+                    transports: ['websocket', 'polling']
+                });
+
+                testSocket.on('connect', () => {
+                    log('Basic WebSocket connection established', 'success');
+                    document.getElementById('connection-results').innerHTML = `
+                        <div class="status success">
+                            <strong>Basic Connection Success!</strong><br>
+                            Socket ID: ${testSocket.id}
+                        </div>
+                    `;
+                    updateConnectionStatus('connected');
+                    testSocket.disconnect();
+                });
+
+                testSocket.on('connect_error', (error) => {
+                    log(`Basic connection error: ${error.message}`, 'error');
+                    document.getElementById('connection-results').innerHTML = `
+                        <div class="status disconnected">
+                            <strong>Connection Failed:</strong> ${error.message}
+                        </div>
+                    `;
+                    updateConnectionStatus('disconnected');
+                });
+
+            } catch (error) {
+                log(`Test connection error: ${error.message}`, 'error');
+            }
+        }
+
+        function connectWithToken() {
+            if (!authToken) {
+                alert('Please test auth token first!');
+                return;
+            }
+            
+            log('Attempting WebSocket connection with auth token...');
+            updateConnectionStatus('connecting');
+            
+            if (socket) {
+                socket.disconnect();
+            }
+            
+            try {
+                socket = io('http://localhost:3080', {
+                    auth: {
+                        token: authToken
+                    },
+                    timeout: 10000,
+                    forceNew: true,
+                    transports: ['websocket', 'polling']
+                });
+
+                socket.on('connect', () => {
+                    log('WebSocket connected with auth token!', 'success');
+                    updateConnectionStatus('connected');
+                    
+                    // Test subscription
+                    socket.emit('subscribe:budget', {
+                        department: 'General',
+                        userId: 'test-user'
+                    });
+                    
+                    document.getElementById('connection-results').innerHTML = `
+                        <div class="status success">
+                            <strong>Authenticated Connection Success!</strong><br>
+                            Socket ID: ${socket.id}<br>
+                            User: ${socket.user?.email || 'Unknown'}
+                        </div>
+                    `;
+                });
+
+                socket.on('connect_error', (error) => {
+                    log(`Auth connection error: ${error.message}`, 'error');
+                    updateConnectionStatus('disconnected');
+                    
+                    document.getElementById('connection-results').innerHTML = `
+                        <div class="status disconnected">
+                            <strong>Authentication Failed:</strong> ${error.message}
+                        </div>
+                    `;
+                });
+
+                socket.on('subscription:confirmed', (data) => {
+                    log(`Subscription confirmed: ${JSON.stringify(data)}`, 'success');
+                });
+
+                socket.on('budget:update', (update) => {
+                    log(`Budget update received: ${JSON.stringify(update)}`, 'info');
+                });
+
+                socket.on('disconnect', () => {
+                    log('WebSocket disconnected');
+                    updateConnectionStatus('disconnected');
+                });
+
+            } catch (error) {
+                log(`Connection error: ${error.message}`, 'error');
+                updateConnectionStatus('disconnected');
+            }
+        }
+
+        function disconnect() {
+            if (socket) {
+                socket.disconnect();
+                socket = null;
+                log('Manually disconnected');
+                updateConnectionStatus('disconnected');
+            }
+        }
+
+        // Auto-test auth token on page load
+        window.onload = function() {
+            log('WebSocket debug test page loaded');
+            testAuthToken();
+        };
+    </script>
+</body>
+</html>

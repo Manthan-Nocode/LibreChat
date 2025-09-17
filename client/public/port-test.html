@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Port Test - Clean Browser</title>
+</head>
+<body>
+    <h1>Port Connection Test</h1>
+    <div id="results"></div>
+
+    <script>
+        const results = document.getElementById('results');
+
+        function testUrl(url) {
+            return fetch(url, { method: 'GET' })
+                .then(response => {
+                    return response.text().then(text => ({
+                        url: url,
+                        status: response.status,
+                        statusText: response.statusText,
+                        success: true,
+                        text: text.substring(0, 100)
+                    }));
+                })
+                .catch(error => ({
+                    url: url,
+                    status: 'ERROR',
+                    statusText: error.message,
+                    success: false,
+                    text: ''
+                }));
+        }
+
+        const tests = [
+            'http://localhost:3090/api/config',
+            'http://localhost:3800/api/config',
+            'http://localhost:3080/api/config',
+            'http://localhost:3090/api/banner',
+            'http://localhost:3800/api/banner'
+        ];
+
+        Promise.all(tests.map(testUrl))
+            .then(results_data => {
+                results_data.forEach(result => {
+                    const div = document.createElement('div');
+                    div.innerHTML = `
+                        <h3>${result.url}</h3>
+                        <p>Status: ${result.status} ${result.statusText}</p>
+                        <p>Success: ${result.success}</p>
+                        <p>Preview: ${result.text}</p>
+                        <hr>
+                    `;
+                    results.appendChild(div);
+                });
+            })
+            .catch(error => {
+                results.innerHTML = `<p>Error: ${error.message}</p>`;
+            });
+    </script>
+</body>
+</html>

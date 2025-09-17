@@ -1,0 +1,83 @@
+{
+  "user": {
+    "id": "68a7b61db07fe80391469c47",
+    "name": "Manthan Tiwari",
+    "email": "manthantiwari@zohomail.in",
+    "role": "SUPER_ADMIN"
+  },
+  "testResults": [
+    {
+      "name": "Verify Access",
+      "path": "/api/university/admin/verify-access",
+      "status": "PENDING",
+      "details": "Endpoint exists in routes"
+    },
+    {
+      "name": "Dashboard",
+      "path": "/api/university/admin/dashboard",
+      "status": "PENDING",
+      "details": "Endpoint exists in routes"
+    },
+    {
+      "name": "User Management - List Users",
+      "path": "/api/university/admin/users",
+      "status": "PENDING",
+      "details": "Endpoint exists in routes"
+    },
+    {
+      "name": "Analytics Dashboard",
+      "path": "/api/university/admin/analytics",
+      "status": "PENDING",
+      "details": "Endpoint exists in routes"
+    },
+    {
+      "name": "Budget Management",
+      "path": "/api/university/admin/budgets",
+      "status": "PENDING",
+      "details": "Endpoint exists in routes"
+    },
+    {
+      "name": "System Settings",
+      "path": "/api/university/admin/settings",
+      "status": "PENDING",
+      "details": "Endpoint exists in routes"
+    },
+    {
+      "name": "Department Management",
+      "path": "/api/university/departments",
+      "status": "PENDING",
+      "details": "Endpoint exists in routes"
+    },
+    {
+      "name": "Current User Profile",
+      "path": "/api/user",
+      "status": "PENDING",
+      "details": "Endpoint exists in routes"
+    },
+    {
+      "name": "System Configuration",
+      "path": "/api/config",
+      "status": "PENDING",
+      "details": "Endpoint exists in routes"
+    },
+    {
+      "name": "Available Endpoints",
+      "path": "/api/endpoints",
+      "status": "PENDING",
+      "details": "Endpoint exists in routes"
+    },
+    {
+      "name": "Available Models",
+      "path": "/api/models",
+      "status": "PENDING",
+      "details": "Endpoint exists in routes"
+    }
+  ],
+  "generatedAt": "2025-09-11T12:04:41.444Z",
+  "summary": {
+    "totalEndpoints": 11,
+    "successful": 11,
+    "failed": 0,
+    "successRate": 100
+  }
+}

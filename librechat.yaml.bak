@@ -1,0 +1,140 @@
+# Configuration version (required)
+version: 1.2.1
+
+# Cache settings: Set to true to enable caching
+cache: true
+
+# Custom interface configuration
+interface:
+  customWelcome: 'Welcome to University LibreChat! Your AI assistant for learning and coding.'
+  fileSearch: true
+  webSearch: true
+  endpointsMenu: true
+  modelSelect: true
+  parameters: true
+  sidePanel: true
+  presets: true
+  prompts: true
+  bookmarks: true
+  multiConvo: true
+  agents: false
+  peoplePicker:
+    users: true
+    groups: true
+    roles: true
+  marketplace:
+      use: false
+  fileCitations: true
+  # Chat history management
+  temporaryChatRetention: 168  # 7 days in hours
+  chatHistory: true
+  saveConversations: true
+
+# Registration settings
+registration:
+  socialLogins: ['github', 'google', 'discord', 'openid', 'facebook', 'apple']
+
+# Web Search Configuration
+webSearch:
+  # Search provider (required for web search to work)
+  searchProvider: "serper"
+  serperApiKey: "${SERPER_API_KEY}"
+  
+  # Scraper (use Firecrawl for content scraping)
+  scraperType: "firecrawl"
+  firecrawlApiKey: "${FIRECRAWL_API_KEY}"
+  
+  # Use Jina AI for result reranking (enhances search quality)
+  rerankerType: "jina"
+  jinaApiKey: "${JINA_API_KEY}"
+  
+  # Search settings
+  safeSearch: 1  # 0=off, 1=moderate, 2=strict
+  scraperTimeout: 15000
+  
+# Actions configuration for coding and general use
+actions:
+  allowedDomains:
+    - 'github.com'
+    - 'stackoverflow.com'
+    - 'docs.python.org'
+    - 'developer.mozilla.org'
+    - 'librechat.ai'
+    - 'google.com'
+    - 'jina.ai'
+    - 'arxiv.org'
+    - 'wikipedia.org'
+
+# Definition of custom endpoints
+endpoints:
+  # Assistants endpoint for file handling and code execution
+  assistants:
+    disableBuilder: false
+    pollIntervalMs: 3000
+    timeoutMs: 180000
+    capabilities: ["code_interpreter", "retrieval", "actions", "tools", "image_vision"]
+
+  custom:
+    # OpenRouter - Free Qwen 3 Coder for coding and general chat
+    - name: 'OpenRouter'
+      apiKey: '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'
+      baseURL: 'https://openrouter.ai/api/v1'
+      artifacts: 'default'
+      webSearch: false
+      headers:
+          x-librechat-body-parentmessageid: '{{LIBRECHAT_BODY_PARENTMESSAGEID}}'
+      models:
+        default: [
+          'qwen/qwen-2.5-coder-32b-instruct:free',
+          'meta-llama/llama-3.2-3b-instruct:free',
+          'google/gemma-2-9b-it:free',
+          'mistralai/mistral-7b-instruct:free'
+        ]
+        fetch: true
+      titleConvo: true
+      titleModel: 'qwen/qwen-2.5-coder-32b-instruct:free'
+      dropParams: ['stop']
+      modelDisplayLabel: 'OpenRouter Free'
+      iconURL: 'https://openrouter.ai/favicon.ico'
+      addParams:
+        max_tokens: 4096
+
+# File configuration for coding and document handling
+fileConfig:
+  endpoints:
+    assistants:
+      fileLimit: 10
+      fileSizeLimit: 25  # Maximum size for an individual file in MB
+      totalSizeLimit: 100  # Maximum total size for all files in a single request in MB
+      supportedMimeTypes:
+        - "image/.*"
+        - "application/pdf"
+        - "text/.*"
+        - "application/json"
+        - "application/javascript"
+        - "application/typescript"
+        - "application/python"
+    agents:
+      fileLimit: 10
+      fileSizeLimit: 25
+      totalSizeLimit: 100
+      supportedMimeTypes:
+        - "image/.*"
+        - "application/pdf"
+        - "text/.*"
+        - "application/json"
+        - "application/javascript"
+        - "application/typescript"
+        - "application/python"
+    default:
+      totalSizeLimit: 50
+  serverFileSizeLimit: 200  # Global server file size limit in MB
+  avatarSizeLimit: 5  # Limit for user avatar image size in MB
+  imageGeneration:
+    percentage: 100
+    px: 1024
+  clientImageResize:
+    enabled: true
+    maxWidth: 1900
+    maxHeight: 1900
+    quality: 0.92

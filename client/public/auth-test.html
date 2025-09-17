@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Auth Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background-color: #0056b3; }
+        input {
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        pre {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>University Admin Authentication Test</h1>
+        
+        <div id="status" class="status info">Ready to test authentication</div>
+        
+        <div>
+            <h3>Login</h3>
+            <input type="email" id="email" placeholder="Email" value="manthantiwari@zohomail.in">
+            <input type="password" id="password" placeholder="Password" value="Man@2023than">
+            <button onclick="login()">Login</button>
+        </div>
+        
+        <div>
+            <h3>Test Endpoints</h3>
+            <button onclick="testVerifyAccess()">Test Verify Access</button>
+            <button onclick="testDashboard()">Test Dashboard</button>
+            <button onclick="testUser()">Test User</button>
+            <button onclick="testRoles()">Test Roles</button>
+            <button onclick="testInterceptor()">Test Axios Interceptor</button>
+            <button onclick="clearAuth()">Clear Auth</button>
+        </div>
+        
+        <div>
+            <h3>Current Token</h3>
+            <pre id="token-display">No token stored</pre>
+        </div>
+        
+        <div>
+            <h3>Responses</h3>
+            <pre id="responses">No responses yet</pre>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3800/api';
+        let currentToken = null;
+
+        function updateStatus(message, type = 'info') {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = `status ${type}`;
+        }
+
+        function updateResponses(message) {
+            const responsesEl = document.getElementById('responses');
+            responsesEl.textContent = message;
+        }
+
+        function updateTokenDisplay() {
+            const tokenEl = document.getElementById('token-display');
+            tokenEl.textContent = currentToken ? `${currentToken.substring(0, 50)}...` : 'No token stored';
+        }
+
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            updateStatus('Logging in...', 'info');
+            
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    currentToken = data.token;
+                    localStorage.setItem('token', currentToken);
+                    updateStatus('Login successful!', 'success');
+                    updateTokenDisplay();
+                    updateResponses(JSON.stringify(data, null, 2));
+                } else {
+                    updateStatus(`Login failed: ${data.message}`, 'error');
+                    updateResponses(JSON.stringify(data, null, 2));
+                }
+            } catch (error) {
+                updateStatus(`Login error: ${error.message}`, 'error');
+                updateResponses(error.message);
+            }
+        }
+
+        async function makeAuthenticatedRequest(endpoint) {
+            if (!currentToken) {
+                const storedToken = localStorage.getItem('token');
+                if (storedToken) {
+                    currentToken = storedToken;
+                    updateTokenDisplay();
+                } else {
+                    updateStatus('No token available. Please login first.', 'error');
+                    return null;
+                }
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}${endpoint}`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${currentToken}`,
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    updateStatus(`${endpoint} successful!`, 'success');
+                } else {
+                    updateStatus(`${endpoint} failed: ${data.error || data.message}`, 'error');
+                }
+                
+                updateResponses(JSON.stringify(data, null, 2));
+                return data;
+            } catch (error) {
+                updateStatus(`${endpoint} error: ${error.message}`, 'error');
+                updateResponses(error.message);
+                return null;
+            }
+        }
+
+        async function testVerifyAccess() {
+            await makeAuthenticatedRequest('/university/admin/verify-access');
+        }
+
+        async function testDashboard() {
+            await makeAuthenticatedRequest('/university/admin/dashboard');
+        }
+
+        async function testUser() {
+            await makeAuthenticatedRequest('/user');
+        }
+
+        async function testRoles() {
+            await makeAuthenticatedRequest('/roles/user');
+        }
+
+        async function testInterceptor() {
+            updateStatus('Testing axios interceptor fix...', 'info');
+
+            if (!currentToken) {
+                const storedToken = localStorage.getItem('token');
+                if (!storedToken) {
+                    updateStatus('No token available. Please login first.', 'error');
+                    return;
+                }
+                currentToken = storedToken;
+            }
+
+            try {
+                // Test the specific endpoint that was failing
+                const response = await fetch(`${API_BASE}/roles/user`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        // This simulates what the axios interceptor should do automatically
+                        'Authorization': `Bearer ${currentToken}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    updateStatus('✅ Axios interceptor test successful!', 'success');
+                    updateResponses(JSON.stringify({
+                        success: true,
+                        message: 'Authorization header is working correctly',
+                        data: data
+                    }, null, 2));
+                } else {
+                    updateStatus(`❌ Axios interceptor test failed: ${data.message || 'Unknown error'}`, 'error');
+                    updateResponses(JSON.stringify({
+                        success: false,
+                        status: response.status,
+                        error: data
+                    }, null, 2));
+                }
+            } catch (error) {
+                updateStatus(`❌ Axios interceptor test error: ${error.message}`, 'error');
+                updateResponses(JSON.stringify({
+                    success: false,
+                    error: error.message
+                }, null, 2));
+            }
+        }
+
+        function clearAuth() {
+            currentToken = null;
+            localStorage.removeItem('token');
+            updateTokenDisplay();
+            updateStatus('Authentication cleared', 'info');
+            updateResponses('Authentication cleared from storage');
+        }
+
+        // Initialize
+        updateTokenDisplay();
+    </script>
+</body>
+</html>

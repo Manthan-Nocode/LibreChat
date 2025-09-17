@@ -251,7 +251,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-// PUT /api/university/budget/:budgetId - Update budget
+// PUT /api/university/budget/:budgetId - Update budget with real-time sync
 router.put('/:budgetId', async (req, res) => {
   try {
     const { budgetId } = req.params;
@@ -270,6 +270,10 @@ router.put('/:budgetId', async (req, res) => {
         message: 'Budget not found'
       });
     }
+
+    // Store original values for comparison
+    const originalAllocations = { ...budget.allocations };
+    const originalLimits = { ...budget.limits };
     
     // Update fields
     if (allocations) {
@@ -288,11 +292,53 @@ router.put('/:budgetId', async (req, res) => {
     budget.lastModifiedBy = req.user.id;
     
     await budget.save();
+
+    // Real-time synchronization - notify all affected users instantly
+    const realTimeSyncManager = req.app.locals.webSocket?.realTimeSyncManager;
+    if (realTimeSyncManager) {
+      // Determine if this affects individual users or department
+      const affectedDepartment = budget.department;
+      
+      // Send real-time budget update
+      realTimeSyncManager.handleBudgetUpdate({
+        departmentId: affectedDepartment,
+        newBudget: {
+          available: budget.allocations.premium || 0,
+          used: budget.spending.premium || 0,
+          limit: budget.limits.monthly || 0,
+          status: budget.status
+        },
+        budgetType: 'department',
+        adminId: req.user.id,
+        changes: {
+          allocations: allocations || {},
+          limits: limits || {},
+          alerts: alerts || {},
+          status
+        }
+      });
+
+      // Log compliance activity for budget changes
+      realTimeSyncManager.logComplianceActivity('budget-update', req.user.id, {
+        budgetId,
+        department: affectedDepartment,
+        changes: {
+          allocations: { original: originalAllocations, updated: budget.allocations },
+          limits: { original: originalLimits, updated: budget.limits }
+        },
+        timestamp: Date.now()
+      });
+    }
     
     res.json({
       success: true,
-      message: 'Budget updated successfully',
-      data: budget
+      message: 'Budget updated successfully with real-time sync',
+      data: budget,
+      realTimeSync: {
+        notificationsSent: !!realTimeSyncManager,
+        affectedDepartment: budget.department,
+        timestamp: Date.now()
+      }
     });
   } catch (error) {
     console.error('Update budget error:', error);

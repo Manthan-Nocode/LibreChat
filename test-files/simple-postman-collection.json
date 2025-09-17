@@ -1,0 +1,164 @@
+{
+	"info": {
+		"_postman_id": "librechat-university-system",
+		"name": "LibreChat University System - Simple Testing",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"description": "Simple testing collection for LibreChat University System API endpoints"
+	},
+	"item": [
+		{
+			"name": "1. Health Check",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3080/api/university/health",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "3080",
+					"path": ["api", "university", "health"]
+				},
+				"description": "Check if university system is running"
+			}
+		},
+		{
+			"name": "2. Admin Login",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n\t\"email\": \"manthantiwari@zohomail.in\",\n\t\"password\": \"Man@2023than\"\n}"
+				},
+				"url": {
+					"raw": "http://localhost:3080/api/auth/login",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "3080",
+					"path": ["api", "auth", "login"]
+				},
+				"description": "Login to get authentication token"
+			}
+		},
+		{
+			"name": "3. University Overview",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer YOUR_TOKEN_HERE",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "http://localhost:3080/api/university/admin",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "3080",
+					"path": ["api", "university", "admin"]
+				},
+				"description": "Get university system overview and statistics"
+			}
+		},
+		{
+			"name": "4. Get Departments",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer YOUR_TOKEN_HERE",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "http://localhost:3080/api/university/departments",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "3080",
+					"path": ["api", "university", "departments"]
+				},
+				"description": "Get all university departments"
+			}
+		},
+		{
+			"name": "5. Get Budgets",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer YOUR_TOKEN_HERE",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "http://localhost:3080/api/university/budget",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "3080",
+					"path": ["api", "university", "budget"]
+				},
+				"description": "Get all university budgets"
+			}
+		},
+		{
+			"name": "6. Get Users",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer YOUR_TOKEN_HERE",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "http://localhost:3080/api/university/users",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "3080",
+					"path": ["api", "university", "users"]
+				},
+				"description": "Get all university users"
+			}
+		},
+		{
+			"name": "7. Create Budget",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer YOUR_TOKEN_HERE",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n\t\"department\": \"Computer Science\",\n\t\"budgetPeriod\": \"monthly\",\n\t\"period\": {\n\t\t\"start\": \"2025-01-01T00:00:00.000Z\",\n\t\t\"end\": \"2025-01-31T23:59:59.999Z\",\n\t\t\"month\": 1,\n\t\t\"year\": 2025\n\t},\n\t\"allocations\": {\n\t\t\"premium\": 2000,\n\t\t\"costOptimized\": 2000,\n\t\t\"emergency\": 1000,\n\t\t\"total\": 5000\n\t},\n\t\"limits\": {\n\t\t\"dailyAPILimit\": 100,\n\t\t\"monthlyAPILimit\": 3100\n\t},\n\t\"alerts\": {\n\t\t\"lowBudgetThreshold\": 500,\n\t\t\"highUsageThreshold\": 80\n\t}\n}"
+				},
+				"url": {
+					"raw": "http://localhost:3080/api/university/budget",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "3080",
+					"path": ["api", "university", "budget"]
+				},
+				"description": "Create a new budget for a department"
+			}
+		}
+	]
+}

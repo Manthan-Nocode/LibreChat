@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Dashboard Debug</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .info {
+            color: #007bff;
+            font-weight: bold;
+        }
+        .warning {
+            color: #ffc107;
+            font-weight: bold;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+            background-color: #f8f9fa;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .status-online {
+            background-color: #28a745;
+        }
+        .status-offline {
+            background-color: #dc3545;
+        }
+        .status-warning {
+            background-color: #ffc107;
+        }
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px;
+            border-left: 3px solid #007bff;
+            background-color: #f8f9fa;
+        }
+        .error-log {
+            border-left-color: #dc3545;
+            background-color: #f8d7da;
+        }
+        .success-log {
+            border-left-color: #28a745;
+            background-color: #d4edda;
+        }
+        .warning-log {
+            border-left-color: #ffc107;
+            background-color: #fff3cd;
+        }
+        .tab-container {
+            display: flex;
+            border-bottom: 1px solid #ddd;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            border-bottom: none;
+            background-color: #f8f9fa;
+            margin-right: 5px;
+        }
+        .tab.active {
+            background-color: white;
+            border-color: #ddd;
+            border-bottom: 1px solid white;
+            margin-bottom: -1px;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background-color: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background-color: #007bff;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎓 University Dashboard Debug Tool</h1>
+
+    <div class="tab-container">
+        <div class="tab active" onclick="showTab('status')">System Status</div>
+        <div class="tab" onclick="showTab('auth')">Authentication</div>
+        <div class="tab" onclick="showTab('api')">API Testing</div>
+        <div class="tab" onclick="showTab('frontend')">Frontend Analysis</div>
+        <div class="tab" onclick="showTab('debug')">Debug Tools</div>
+    </div>
+
+    <div id="status" class="tab-content active">
+        <div class="test-section">
+            <h2>System Status Check</h2>
+            <div id="system-status">
+                <p><span class="info">Checking system status...</span></p>
+            </div>
+            <button onclick="checkSystemStatus()">Refresh Status</button>
+        </div>
+    </div>
+
+    <div id="auth" class="tab-content">
+        <div class="test-section">
+            <h2>Authentication Test</h2>
+            <div>
+                <label>Email: <input type="email" id="email" value="manthantiwari@zohomail.in" style="width: 300px; padding: 5px;"></label><br><br>
+                <label>Password: <input type="password" id="password" value="Man@2023than" style="width: 300px; padding: 5px;"></label><br><br>
+                <button onclick="testLogin()">Test Login</button>
+                <button onclick="testAuthStatus()">Check Auth Status</button>
+            </div>
+            <div id="auth-results"></div>
+        </div>
+    </div>
+
+    <div id="api" class="tab-content">
+        <div class="test-section">
+            <h2>API Endpoint Testing</h2>
+            <button onclick="testAPIEndpoints()">Test All Endpoints</button>
+            <button onclick="testDashboardAPI()">Test Dashboard API</button>
+            <button onclick="testUniversityAPI()">Test University API</button>
+            <div id="api-results"></div>
+        </div>
+    </div>
+
+    <div id="frontend" class="tab-content">
+        <div class="test-section">
+            <h2>Frontend Analysis</h2>
+            <button onclick="testFrontendRoutes()">Test Frontend Routes</button>
+            <button onclick="checkUniversityRouting()">Check University Routing</button>
+            <button onclick="analyzeComponents()">Analyze Components</button>
+            <div id="frontend-results"></div>
+        </div>
+    </div>
+
+    <div id="debug" class="tab-content">
+        <div class="test-section">
+            <h2>Debug Tools</h2>
+            <button onclick="clearBrowserData()">Clear Browser Data</button>
+            <button onclick="testBrowserCompatibility()">Test Browser Compatibility</button>
+            <button onclick="generateDebugReport()">Generate Debug Report</button>
+            <div id="debug-results"></div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Real-time Logs</h2>
+        <div id="logs"></div>
+        <button onclick="clearLogs()">Clear Logs</button>
+    </div>
+
+    <script>
+        let authToken = null;
+        let systemStatus = {
+            backend: false,
+            frontend: false,
+            database: false,
+            university: false
+        };
+
+        function showTab(tabName) {
+            // Hide all tab contents
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => content.classList.remove('active'));
+
+            // Remove active class from all tabs
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+
+            // Show selected tab content
+            document.getElementById(tabName).classList.add('active');
+
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+
+        function addLog(message, type = 'info') {
+            const logsContainer = document.getElementById('logs');
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry ${type}-log`;
+            logEntry.innerHTML = `<strong>${new Date().toLocaleTimeString()}:</strong> ${message}`;
+            logsContainer.appendChild(logEntry);
+            logsContainer.scrollTop = logsContainer.scrollHeight;
+        }
+
+        async function checkSystemStatus() {
+            addLog('Starting system status check...', 'info');
+            const statusContainer = document.getElementById('system-status');
+
+            try {
+                // Check backend
+                addLog('Checking backend status...', 'info');
+                const backendResponse = await fetch('http://localhost:3080/api/university/admin/test-simple');
+                systemStatus.backend = backendResponse.ok;
+                addLog(`Backend status: ${systemStatus.backend ? 'ONLINE' : 'OFFLINE'}`, systemStatus.backend ? 'success' : 'error');
+
+                // Check frontend
+                addLog('Checking frontend status...', 'info');
+                const frontendResponse = await fetch('http://localhost:3090/');
+                systemStatus.frontend = frontendResponse.ok;
+                addLog(`Frontend status: ${systemStatus.frontend ? 'ONLINE' : 'OFFLINE'}`, systemStatus.frontend ? 'success' : 'error');
+
+                // Check university system
+                addLog('Checking university system...', 'info');
+                const universityResponse = await fetch('http://localhost:3080/api/university/admin/dashboard');
+                systemStatus.university = universityResponse.ok;
+                addLog(`University system: ${systemStatus.university ? 'ONLINE' : 'OFFLINE'}`, systemStatus.university ? 'success' : 'error');
+
+                // Update status display
+                statusContainer.innerHTML = `
+                    <p><span class="status-indicator ${systemStatus.backend ? 'status-online' : 'status-offline'}"></span><span class="${systemStatus.backend ? 'success' : 'error'}">Backend Server (Port 3800): ${systemStatus.backend ? 'Running' : 'Stopped'}</span></p>
+                    <p><span class="status-indicator ${systemStatus.frontend ? 'status-online' : 'status-offline'}"></span><span class="${systemStatus.frontend ? 'success' : 'error'}">Frontend Server (Port 3090): ${systemStatus.frontend ? 'Running' : 'Stopped'}</span></p>
+                    <p><span class="status-indicator ${systemStatus.university ? 'status-online' : 'status-offline'}"></span><span class="${systemStatus.university ? 'success' : 'error'}">University System: ${systemStatus.university ? 'Operational' : 'Not Working'}</span></p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${Object.values(systemStatus).filter(s => s).length * 25}%"></div>
+                    </div>
+                    <p><span class="info">System Health: ${Object.values(systemStatus).filter(s => s).length}/4 services running</span></p>
+                `;
+
+                addLog('System status check completed', 'success');
+
+            } catch (error) {
+                addLog(`System status check failed: ${error.message}`, 'error');
+                statusContainer.innerHTML = `<p><span class="error">Failed to check system status: ${error.message}</span></p>`;
+            }
+        }
+
+        async function testLogin() {
+            addLog('Testing authentication...', 'info');
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const resultsContainer = document.getElementById('auth-results');
+
+            try {
+                const response = await fetch('http://localhost:3080/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    authToken = data.token;
+                    addLog('Login successful!', 'success');
+                    resultsContainer.innerHTML = `
+                        <div class="result success">
+                            <strong>Login Successful!</strong>
+                            Token: ${authToken.substring(0, 50)}...
+                            User Role: ${data.user.role}
+                            University Admin: ${data.user.isUniversityAdmin || false}
+                        </div>
+                    `;
+                } else {
+                    addLog(`Login failed: ${data.message}`, 'error');
+                    resultsContainer.innerHTML = `<div class="result error">Login failed: ${data.message}</div>`;
+                }
+            } catch (error) {
+                addLog(`Login error: ${error.message}`, 'error');
+                resultsContainer.innerHTML = `<div class="result error">Network error: ${error.message}</div>`;
+            }
+        }
+
+        async function testAuthStatus() {
+            addLog('Checking authentication status...', 'info');
+            const resultsContainer = document.getElementById('auth-results');
+
+            if (!authToken) {
+                resultsContainer.innerHTML = '<div class="result warning">No authentication token available. Please login first.</div>';
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:3080/api/university/admin/verify-access', {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    addLog('Authentication verified successfully!', 'success');
+                    resultsContainer.innerHTML = `
+                        <div class="result success">
+                            <strong>Authentication Verified!</strong>
+                            Admin Access: ${data.hasAdminAccess}
+                            Super Admin Access: ${data.hasSuperAdminAccess}
+                            University Role: ${data.universityRole}
+                        </div>
+                    `;
+                } else {
+                    addLog(`Authentication verification failed: ${data.message}`, 'error');
+                    resultsContainer.innerHTML = `<div class="result error">Auth verification failed: ${data.message}</div>`;
+                }
+            } catch (error) {
+                addLog(`Auth verification error: ${error.message}`, 'error');
+                resultsContainer.innerHTML = `<div class="result error">Network error: ${error.message}</div>`;
+            }
+        }
+
+        async function testAPIEndpoints() {
+            addLog('Testing all API endpoints...', 'info');
+            const resultsContainer = document.getElementById('api-results');
+
+            if (!authToken) {
+                resultsContainer.innerHTML = '<div class="result warning">Please login first to test protected endpoints.</div>';
+                return;
+            }
+
+            const endpoints = [
+                { name: 'Dashboard', url: 'http://localhost:3080/api/university/admin/dashboard' },
+                { name: 'Users', url: 'http://localhost:3080/api/university/admin/users' },
+                { name: 'Budget Overview', url: 'http://localhost:3080/api/university/admin/budget/overview' },
+                { name: 'Compliance Status', url: 'http://localhost:3080/api/university/admin/compliance/status' },
+                { name: 'Verify Access', url: 'http://localhost:3080/api/university/admin/verify-access' }
+            ];
+
+            let results = '<h3>API Endpoint Test Results:</h3>';
+
+            for (const endpoint of endpoints) {
+                try {
+                    const response = await fetch(endpoint.url, {
+                        headers: {
+                            'Authorization': `Bearer ${authToken}`,
+                            'Content-Type': 'application/json',
+                        }
+                    });
+
+                    const data = await response.json();
+                    const status = response.ok ? '✅ SUCCESS' : '❌ FAILED';
+                    const statusClass = response.ok ? 'success' : 'error';
+
+                    results += `<div class="result ${statusClass}">
+                        <strong>${endpoint.name}:</strong> ${status}
+                        Status: ${response.status} ${response.statusText}
+                        ${response.ok ? `Data: ${JSON.stringify(data, null, 2)}` : `Error: ${data.message}`}
+                    </div>`;
+
+                    addLog(`${endpoint.name} endpoint: ${status}`, response.ok ? 'success' : 'error');
+                } catch (error) {
+                    results += `<div class="result error">
+                        <strong>${endpoint.name}:</strong> ❌ NETWORK ERROR
+                        Error: ${error.message}
+                    </div>`;
+                    addLog(`${endpoint.name} endpoint: Network error - ${error.message}`, 'error');
+                }
+            }
+
+            resultsContainer.innerHTML = results;
+        }
+
+        async function testDashboardAPI() {
+            addLog('Testing dashboard API...', 'info');
+            const resultsContainer = document.getElementById('api-results');
+
+            try {
+                const response = await fetch('http://localhost:3080/api/university/admin/dashboard', {
+                    headers: authToken ? {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json',
+                    } : {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+
+                resultsContainer.innerHTML = `
+                    <div class="result ${response.ok ? 'success' : 'error'}">
+                        <strong>Dashboard API Test:</strong> ${response.ok ? 'SUCCESS' : 'FAILED'}
+                        Status: ${response.status} ${response.statusText}
+                        ${response.ok ? `Data: ${JSON.stringify(data, null, 2)}` : `Error: ${data.message}`}
+                    </div>
+                `;
+
+                addLog(`Dashboard API: ${response.ok ? 'SUCCESS' : 'FAILED'}`, response.ok ? 'success' : 'error');
+            } catch (error) {
+                resultsContainer.innerHTML = `<div class="result error">Network error: ${error.message}</div>`;
+                addLog(`Dashboard API: Network error - ${error.message}`, 'error');
+            }
+        }
+
+        async function testUniversityAPI() {
+            addLog('Testing university API...', 'info');
+            const resultsContainer = document.getElementById('api-results');
+
+            try {
+                const response = await fetch('http://localhost:3080/api/university/admin/test-simple', {
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+
+                resultsContainer.innerHTML = `
+                    <div class="result ${response.ok ? 'success' : 'error'}">
+                        <strong>University API Test:</strong> ${response.ok ? 'SUCCESS' : 'FAILED'}
+                        Status: ${response.status} ${response.statusText}
+                        ${response.ok ? `Data: ${JSON.stringify(data, null, 2)}` : `Error: ${data.message}`}
+                    </div>
+                `;
+
+                addLog(`University API: ${response.ok ? 'SUCCESS' : 'FAILED'}`, response.ok ? 'success' : 'error');
+            } catch (error) {
+                resultsContainer.innerHTML = `<div class="result error">Network error: ${error.message}</div>`;
+                addLog(`University API: Network error - ${error.message}`, 'error');
+            }
+        }
+
+        async function testFrontendRoutes() {
+            addLog('Testing frontend routes...', 'info');
+            const resultsContainer = document.getElementById('frontend-results');
+
+            const routes = [
+                { name: 'Home', url: 'http://localhost:3090/' },
+                { name: 'University Overview', url: 'http://localhost:3090/d/university/overview' },
+                { name: 'University Users', url: 'http://localhost:3090/d/university/users' },
+                { name: 'University Budgets', url: 'http://localhost:3090/d/university/budgets' }
+            ];
+
+            let results = '<h3>Frontend Route Test Results:</h3>';
+
+            for (const route of routes) {
+                try {
+                    const response = await fetch(route.url);
+                    const status = response.ok ? '✅ ACCESSIBLE' : '❌ NOT ACCESSIBLE';
+                    const statusClass = response.ok ? 'success' : 'warning';
+
+                    results += `<div class="result ${statusClass}">
+                        <strong>${route.name}:</strong> ${status}
+                        Status: ${response.status} ${response.statusText}
+                        URL: ${route.url}
+                    </div>`;
+
+                    addLog(`${route.name}: ${status}`, response.ok ? 'success' : 'warning');
+                } catch (error) {
+                    results += `<div class="result error">
+                        <strong>${route.name}:</strong> ❌ NETWORK ERROR
+                        Error: ${error.message}
+                    </div>`;
+                    addLog(`${route.name}: Network error - ${error.message}`, 'error');
+                }
+            }
+
+            resultsContainer.innerHTML = results;
+        }
+
+        function checkUniversityRouting() {
+            addLog('Checking university routing configuration...', 'info');
+            const resultsContainer = document.getElementById('frontend-results');
+
+            resultsContainer.innerHTML = `
+                <div class="result info">
+                    <strong>University Routing Analysis:</strong>
+
+                    <h4>Expected Routes:</h4>
+                    <ul>
+                        <li>/university/* → UniversityView component</li>
+                        <li>/university/overview → OverviewView component</li>
+                        <li>/university/users → UsersView component</li>
+                        <li>/university/departments → DepartmentsView component</li>
+                        <li>/university/budgets → BudgetsView component</li>
+                        <li>/university/compliance → ComplianceView component</li>
+                    </ul>
+
+                    <h4>Authentication Flow:</h4>
+                    <ol>
+                        <li>User navigates to /d/university/overview</li>
+                        <li>UniversityView component loads</li>
+                        <li>useUniversityAuth hook checks authentication</li>
+                        <li>If authenticated + admin role → show dashboard</li>
+                        <li>If not authenticated → redirect to login</li>
+                        <li>If authenticated but not admin → show access denied</li>
+                    </ol>
+
+                    <h4>Potential Issues:</h4>
+                    <ul>
+                        <li>Authentication token expiration</li>
+                        <li>Role-based access control misconfiguration</li>
+                        <li>Frontend routing issues</li>
+                        <li>Component loading problems</li>
+                        <li>JavaScript errors in browser console</li>
+                    </ul>
+                </div>
+            `;
+        }
+
+        function analyzeComponents() {
+            addLog('Analyzing university components...', 'info');
+            const resultsContainer = document.getElementById('frontend-results');
+
+            resultsContainer.innerHTML = `
+                <div class="result info">
+                    <strong>University Component Analysis:</strong>
+
+                    <h4>Key Components:</h4>
+                    <ul>
+                        <li><strong>UniversityView:</strong> Main container component</li>
+                        <li><strong>UniversitySidePanel:</strong> Navigation sidebar</li>
+                        <li><strong>OverviewView:</strong> Dashboard overview</li>
+                        <li><strong>UsersView:</strong> User management</li>
+                        <li><strong>BudgetsView:</strong> Budget management</li>
+                        <li><strong>DepartmentsView:</strong> Department management</li>
+                        <li><strong>ComplianceView:</strong> Compliance monitoring</li>
+                    </ul>
+
+                    <h4>Authentication Hook:</h4>
+                    <p><strong>useUniversityAuth:</strong> Custom hook for authentication state management</p>
+                    <ul>
+                        <li>Checks if user is authenticated</li>
+                        <li>Validates admin/SUPER_ADMIN role</li>
+                        <li>Handles token expiration</li>
+                        <li>Provides loading/error states</li>
+                    </ul>
+
+                    <h4>Debug Features:</h4>
+                    <ul>
+                        <li>Debug panel toggle (bottom-right corner)</li>
+                        <li>Comprehensive error handling</li>
+                        <li>Loading state management</li>
+                        <li>Access denied redirect logic</li>
+                    </ul>
+                </div>
+            `;
+        }
+
+        function clearBrowserData() {
+            addLog('Clearing browser data...', 'info');
+            const resultsContainer = document.getElementById('debug-results');
+
+            if (confirm('This will clear localStorage and sessionStorage. Continue?')) {
+                localStorage.clear();
+                sessionStorage.clear();
+                authToken = null;
+                addLog('Browser data cleared', 'success');
+                resultsContainer.innerHTML = '<div class="result success">Browser data cleared successfully!</div>';
+            }
+        }
+
+        function testBrowserCompatibility() {
+            addLog('Testing browser compatibility...', 'info');
+            const resultsContainer = document.getElementById('debug-results');
+
+            const userAgent = navigator.userAgent;
+            const isChrome = /Chrome/.test(userAgent);
+            const isFirefox = /Firefox/.test(userAgent);
+            const isSafari = /Safari/.test(userAgent);
+            const isEdge = /Edge/.test(userAgent);
+
+            resultsContainer.innerHTML = `
+                <div class="result info">
+                    <strong>Browser Compatibility Test:</strong>
+
+                    <h4>Browser Information:</h4>
+                    <p><strong>User Agent:</strong> ${userAgent}</p>
+                    <p><strong>Browser:</strong> ${isChrome ? 'Chrome' : isFirefox ? 'Firefox' : isSafari ? 'Safari' : isEdge ? 'Edge' : 'Unknown'}</p>
+
+                    <h4>Supported Features:</h4>
+                    <ul>
+                        <li>Fetch API: ${window.fetch ? '✅ Supported' : '❌ Not Supported'}</li>
+                        <li>Local Storage: ${window.localStorage ? '✅ Supported' : '❌ Not Supported'}</li>
+                        <li>Session Storage: ${window.sessionStorage ? '✅ Supported' : '❌ Not Supported'}</li>
+                        <li>JavaScript: ${typeof window !== 'undefined' ? '✅ Enabled' : '❌ Disabled'}</li>
+                    </ul>
+
+                    <h4>Console:</h4>
+                    <p>Open browser developer tools (F12) to check for JavaScript errors.</p>
+                </div>
+            `;
+        }
+
+        function generateDebugReport() {
+            addLog('Generating debug report...', 'info');
+            const resultsContainer = document.getElementById('debug-results');
+
+            const report = {
+                timestamp: new Date().toISOString(),
+                systemStatus: systemStatus,
+                userAgent: navigator.userAgent,
+                authToken: authToken ? `${authToken.substring(0, 50)}...` : null,
+                localStorage: Object.keys(localStorage),
+                sessionStorage: Object.keys(sessionStorage),
+                browserFeatures: {
+                    fetch: !!window.fetch,
+                    localStorage: !!window.localStorage,
+                    sessionStorage: !!window.sessionStorage
+                }
+            };
+
+            resultsContainer.innerHTML = `
+                <div class="result info">
+                    <strong>Debug Report Generated:</strong>
+                    <button onclick="copyDebugReport()">Copy Report</button>
+                    <pre>${JSON.stringify(report, null, 2)}</pre>
+                </div>
+            `;
+        }
+
+        function copyDebugReport() {
+            const reportText = document.querySelector('#debug-results pre').textContent;
+            navigator.clipboard.writeText(reportText).then(() => {
+                addLog('Debug report copied to clipboard', 'success');
+            });
+        }
+
+        function clearLogs() {
+            document.getElementById('logs').innerHTML = '';
+            addLog('Logs cleared', 'info');
+        }
+
+        // Initialize on page load
+        window.addEventListener('load', () => {
+            addLog('Debug tool initialized', 'success');
+            checkSystemStatus();
+        });
+    </script>
+</body>
+</html>

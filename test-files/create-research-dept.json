@@ -1,0 +1,12 @@
+{
+  "name": "Research",
+  "code": "RES",
+  "description": "Advanced Research Department for AI and Machine Learning",
+  "settings": {
+    "defaultBudget": 50000,
+    "defaultDailyAPILimit": 500,
+    "defaultMonthlyAPILimit": 20000,
+    "allowedModels": ["gpt-5", "claude-sonnet-4", "gpt-4o-mini"]
+  },
+  "status": "active"
+}

@@ -1,0 +1,825 @@
+const { logger } = require('@librechat/data-schemas');
+const jwt = require('jsonwebtoken');
+const { getUserById } = require('~/models');
+const RoleService = require('./RoleService');
+const { UniversityQuota } = require('~/models/university');
+const { webSocketMemoryManager } = require('./WebSocketMemoryManager');
+
+/**
+ * Enterprise-Grade WebSocket Security System
+ * Provides comprehensive security for WebSocket connections including:
+ * - Authentication and authorization
+ * - Rate limiting and connection management
+ * - Input validation and sanitization
+ * - Security monitoring and alerting
+ * - Room-based access control
+ */
+
+class WebSocketSecurityService {
+  constructor() {
+    this.connectionTracker = new Map();
+    this.securityEvents = [];
+    this.rateLimiter = new Map();
+    this.blacklist = new Set();
+    this.roomPermissions = new Map();
+    
+    // Security configuration
+    this.config = {
+      maxConnectionsPerUser: 5,
+      maxTotalConnections: 1000,
+      connectionTimeout: 30000, // 30 seconds
+      messageRateLimit: {
+        windowMs: 60000, // 1 minute
+        max: 100 // messages per minute
+      },
+      maxMessageSize: 1024 * 1024, // 1MB
+      securityEventRetention: 24 * 60 * 60 * 1000, // 24 hours
+      suspiciousActivityThreshold: 10,
+      authTokenWhitelist: ['universityJwt', 'jwt'],
+      allowedOrigins: process.env.ALLOWED_WS_ORIGINS?.split(',') || [
+        process.env.DOMAIN_CLIENT || "http://localhost:3090"
+      ]
+    };
+    
+    // Initialize security monitoring
+    this.initializeSecurityMonitoring();
+  }
+
+  /**
+   * Authenticate WebSocket connection with enhanced security
+   */
+  async authenticateConnection(socket, next) {
+    try {
+      const startTime = Date.now();
+      const handshake = socket.request;
+      
+      // Security check: Validate origin
+      if (!this.validateOrigin(handshake.headers.origin)) {
+        this.recordSecurityEvent('invalid_origin', {
+          socketId: socket.id,
+          origin: handshake.headers.origin,
+          ip: this.getClientIP(socket)
+        });
+        return next(new Error('Invalid origin'));
+      }
+
+      // Security check: Rate limit connection attempts
+      const clientIP = this.getClientIP(socket);
+      if (this.isRateLimited(clientIP, 'connection')) {
+        this.recordSecurityEvent('connection_rate_limited', {
+          socketId: socket.id,
+          ip: clientIP
+        });
+        return next(new Error('Connection rate limited'));
+      }
+
+      // Extract and validate authentication token
+      const token = this.extractAuthToken(handshake);
+      if (!token) {
+        this.recordSecurityEvent('missing_token', {
+          socketId: socket.id,
+          ip: clientIP
+        });
+        return next(new Error('Authentication required'));
+      }
+
+      // Verify JWT token
+      const decoded = await this.verifyJWTToken(token);
+      if (!decoded) {
+        this.recordSecurityEvent('invalid_token', {
+          socketId: socket.id,
+          ip: clientIP
+        });
+        return next(new Error('Invalid authentication token'));
+      }
+
+      // Get user from database
+      const user = await getUserById(decoded.id, '-password -__v -totpSecret -backupCodes');
+      if (!user) {
+        this.recordSecurityEvent('user_not_found', {
+          socketId: socket.id,
+          userId: decoded.id,
+          ip: clientIP
+        });
+        return next(new Error('User not found'));
+      }
+
+      // Security check: Validate user status
+      if (!this.validateUserStatus(user)) {
+        this.recordSecurityEvent('invalid_user_status', {
+          socketId: socket.id,
+          userId: user._id,
+          status: user.status,
+          ip: clientIP
+        });
+        return next(new Error('Account suspended or inactive'));
+      }
+
+      // Security check: Check user's WebSocket quota
+      if (!await this.checkUserQuota(user._id)) {
+        this.recordSecurityEvent('quota_exceeded', {
+          socketId: socket.id,
+          userId: user._id,
+          ip: clientIP
+        });
+        return next(new Error('WebSocket connection quota exceeded'));
+      }
+
+      // Security check: Validate role-based access
+      if (!RoleService.isValidRole(user.role)) {
+        this.recordSecurityEvent('invalid_role', {
+          socketId: socket.id,
+          userId: user._id,
+          role: user.role,
+          ip: clientIP
+        });
+        return next(new Error('Invalid user role'));
+      }
+
+      // Attach authenticated user to socket
+      socket.user = user;
+      socket.authenticatedAt = new Date();
+      socket.authMethod = 'jwt';
+      
+      // Track connection
+      this.trackConnection(socket, user);
+      
+      // Log successful authentication
+      const authTime = Date.now() - startTime;
+      logger.info(`[WebSocketSecurity] User ${user.email} (${user.role}) authenticated successfully`, {
+        socketId: socket.id,
+        authTime,
+        ip: clientIP,
+        userAgent: handshake.headers['user-agent']
+      });
+      
+      return next();
+
+    } catch (error) {
+      logger.error('[WebSocketSecurity] Authentication error:', error);
+      this.recordSecurityEvent('authentication_error', {
+        socketId: socket.id,
+        error: error.message,
+        ip: this.getClientIP(socket)
+      });
+      return next(new Error('Authentication failed'));
+    }
+  }
+
+  /**
+   * Validate message with comprehensive security checks
+   */
+  validateMessage(socket, message) {
+    try {
+      // Security check: Message size limit
+      if (typeof message === 'string' && message.length > this.config.maxMessageSize) {
+        this.recordSecurityEvent('message_too_large', {
+          socketId: socket.id,
+          size: message.length,
+          userId: socket.user?._id
+        });
+        return { valid: false, error: 'Message too large' };
+      }
+
+      // Security check: Rate limit messages
+      if (this.isRateLimited(socket.id, 'message')) {
+        this.recordSecurityEvent('message_rate_limited', {
+          socketId: socket.id,
+          userId: socket.user?._id
+        });
+        return { valid: false, error: 'Message rate limited' };
+      }
+
+      // Security check: Parse and validate message structure
+      let parsedMessage;
+      try {
+        parsedMessage = typeof message === 'string' ? JSON.parse(message) : message;
+      } catch (error) {
+        this.recordSecurityEvent('invalid_json', {
+          socketId: socket.id,
+          userId: socket.user?._id,
+          message: message.substring(0, 100) // Log first 100 chars
+        });
+        return { valid: false, error: 'Invalid message format' };
+      }
+
+      // Security check: Validate message event type
+      if (!this.validateEventType(parsedMessage.type)) {
+        this.recordSecurityEvent('invalid_event_type', {
+          socketId: socket.id,
+          userId: socket.user?._id,
+          eventType: parsedMessage.type
+        });
+        return { valid: false, error: 'Invalid event type' };
+      }
+
+      // Security check: Validate message data
+      if (!this.validateMessageData(parsedMessage.type, parsedMessage.data, socket.user)) {
+        this.recordSecurityEvent('invalid_message_data', {
+          socketId: socket.id,
+          userId: socket.user?._id,
+          eventType: parsedMessage.type
+        });
+        return { valid: false, error: 'Invalid message data' };
+      }
+
+      // Security check: Sanitize message data
+      const sanitizedData = this.sanitizeMessageData(parsedMessage.data);
+
+      return {
+        valid: true,
+        message: {
+          type: parsedMessage.type,
+          data: sanitizedData,
+          timestamp: parsedMessage.timestamp || new Date().toISOString()
+        }
+      };
+
+    } catch (error) {
+      logger.error('[WebSocketSecurity] Message validation error:', error);
+      this.recordSecurityEvent('validation_error', {
+        socketId: socket.id,
+        userId: socket.user?._id,
+        error: error.message
+      });
+      return { valid: false, error: 'Message validation failed' };
+    }
+  }
+
+  /**
+   * Enhanced room-based security with role-based access control
+   */
+  validateRoomAccess(socket, roomName, action = 'join') {
+    try {
+      const user = socket.user;
+      if (!user) {
+        return { valid: false, error: 'User not authenticated' };
+      }
+
+      // Security check: Parse room name and validate structure
+      const roomParts = this.parseRoomName(roomName);
+      if (!roomParts) {
+        this.recordSecurityEvent('invalid_room_name', {
+          socketId: socket.id,
+          userId: user._id,
+          roomName
+        });
+        return { valid: false, error: 'Invalid room name' };
+      }
+
+      // Security check: Validate room permissions based on role and room type
+      const permission = this.getRoomPermission(user.role, roomParts);
+      if (!permission.canAccess) {
+        this.recordSecurityEvent('unauthorized_room_access', {
+          socketId: socket.id,
+          userId: user._id,
+          role: user.role,
+          roomName,
+          action
+        });
+        return { valid: false, error: 'Unauthorized room access' };
+      }
+
+      // Security check: Department-based access control
+      if (roomParts.department && !this.validateDepartmentAccess(user, roomParts.department)) {
+        this.recordSecurityEvent('unauthorized_department_access', {
+          socketId: socket.id,
+          userId: user._id,
+          userDepartment: user.department,
+          requestedDepartment: roomParts.department,
+          roomName
+        });
+        return { valid: false, error: 'Unauthorized department access' };
+      }
+
+      // Security check: Action-specific validation
+      if (!this.validateRoomAction(permission, action)) {
+        this.recordSecurityEvent('unauthorized_room_action', {
+          socketId: socket.id,
+          userId: user._id,
+          roomName,
+          action,
+          userRole: user.role
+        });
+        return { valid: false, error: 'Unauthorized room action' };
+      }
+
+      return { valid: true, permission };
+
+    } catch (error) {
+      logger.error('[WebSocketSecurity] Room validation error:', error);
+      this.recordSecurityEvent('room_validation_error', {
+        socketId: socket.id,
+        userId: socket.user?._id,
+        roomName,
+        error: error.message
+      });
+      return { valid: false, error: 'Room validation failed' };
+    }
+  }
+
+  /**
+   * Security monitoring and threat detection
+   */
+  monitorSuspiciousActivity(socket) {
+    const user = socket.user;
+    if (!user) return;
+
+    const connectionInfo = this.connectionTracker.get(socket.id);
+    if (!connectionInfo) return;
+
+    // Check for suspicious patterns
+    const suspiciousPatterns = [
+      {
+        name: 'rapid_reconnection',
+        condition: () => connectionInfo.reconnectAttempts > 5,
+        severity: 'medium'
+      },
+      {
+        name: 'high_message_frequency',
+        condition: () => connectionInfo.messageCount > this.config.messageRateLimit.max,
+        severity: 'high'
+      },
+      {
+        name: 'unusual_room_access',
+        condition: () => connectionInfo.deniedRoomAttempts > 3,
+        severity: 'medium'
+      },
+      {
+        name: 'multiple_connections',
+        condition: () => this.getUserConnectionCount(user._id) > this.config.maxConnectionsPerUser,
+        severity: 'low'
+      }
+    ];
+
+    suspiciousPatterns.forEach(pattern => {
+      if (pattern.condition()) {
+        this.handleSuspiciousActivity(socket, pattern.name, pattern.severity);
+      }
+    });
+  }
+
+  /**
+   * Handle suspicious activity with appropriate response
+   */
+  handleSuspiciousActivity(socket, activityType, severity) {
+    const user = socket.user;
+    const clientIP = this.getClientIP(socket);
+
+    this.recordSecurityEvent('suspicious_activity', {
+      socketId: socket.id,
+      userId: user?._id,
+      activityType,
+      severity,
+      ip: clientIP
+    });
+
+    // Take action based on severity
+    switch (severity) {
+      case 'high':
+        // Disconnect and blacklist
+        this.blacklist.add(clientIP);
+        socket.disconnect(true);
+        logger.warn(`[WebSocketSecurity] High severity activity detected - disconnected and blacklisted: ${user?.email}`, {
+          activityType,
+          ip: clientIP
+        });
+        break;
+      
+      case 'medium':
+        // Disconnect but don't blacklist
+        socket.disconnect(true);
+        logger.warn(`[WebSocketSecurity] Medium severity activity detected - disconnected: ${user?.email}`, {
+          activityType,
+          ip: clientIP
+        });
+        break;
+      
+      case 'low':
+        // Log and monitor
+        logger.info(`[WebSocketSecurity] Low severity activity detected - monitoring: ${user?.email}`, {
+          activityType,
+          ip: clientIP
+        });
+        break;
+    }
+  }
+
+  /**
+   * Enhanced WebSocket security middleware
+   */
+  createSecurityMiddleware() {
+    return (socket, next) => {
+      // Apply security headers
+      this.applySecurityHeaders(socket);
+
+      // Enhanced authentication
+      this.authenticateConnection(socket, next);
+    };
+  }
+
+  /**
+   * Apply security headers to WebSocket connection
+   */
+  applySecurityHeaders(socket) {
+    const handshake = socket.request;
+    
+    // Add security headers
+    handshake.res.setHeader('X-Content-Type-Options', 'nosniff');
+    handshake.res.setHeader('X-Frame-Options', 'DENY');
+    handshake.res.setHeader('X-XSS-Protection', '1; mode=block');
+    handshake.res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    handshake.res.setHeader('Content-Security-Policy', "default-src 'self'");
+  }
+
+  // Helper methods
+
+  validateOrigin(origin) {
+    if (!origin) return true; // Allow same-origin connections
+    
+    return this.config.allowedOrigins.some(allowedOrigin => {
+      // Handle wildcards and exact matches
+      if (allowedOrigin === '*') return true;
+      if (allowedOrigin === origin) return true;
+      if (allowedOrigin.includes('*')) {
+        const regex = new RegExp(allowedOrigin.replace(/\*/g, '.*'));
+        return regex.test(origin);
+      }
+      return false;
+    });
+  }
+
+  extractAuthToken(handshake) {
+    // Try Authorization header
+    if (handshake.headers.authorization) {
+      const authHeader = handshake.headers.authorization;
+      if (authHeader.startsWith('Bearer ')) {
+        return authHeader.substring(7);
+      }
+    }
+
+    // Try socket auth
+    if (handshake.auth && handshake.auth.token) {
+      return handshake.auth.token;
+    }
+
+    // Try cookies
+    if (handshake.headers.cookie) {
+      const cookies = handshake.headers.cookie.split(';').reduce((acc, cookie) => {
+        const [key, value] = cookie.trim().split('=');
+        acc[key.trim()] = value;
+        return acc;
+      }, {});
+      
+      // Check for various token cookie names
+      const tokenCookies = ['token', 'jwt', 'accessToken', 'authToken'];
+      for (const cookieName of tokenCookies) {
+        if (cookies[cookieName]) {
+          return cookies[cookieName];
+        }
+      }
+    }
+
+    return null;
+  }
+
+  async verifyJWTToken(token) {
+    try {
+      return jwt.verify(token, process.env.JWT_SECRET);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  validateUserStatus(user) {
+    return user.status === 'active' && !user.suspended;
+  }
+
+  async checkUserQuota(userId) {
+    try {
+      const quota = await UniversityQuota.findOne({ userId });
+      if (!quota) return true; // No quota means unlimited
+      
+      const currentConnections = this.getUserConnectionCount(userId);
+      return currentConnections < quota.maxConcurrentConnections;
+    } catch (error) {
+      logger.error('[WebSocketSecurity] Quota check error:', error);
+      return true; // Allow connection if quota check fails
+    }
+  }
+
+  trackConnection(socket, user) {
+    // Use memory manager for connection tracking
+    const connectionTracker = webSocketMemoryManager.trackConnection(socket, {
+      userId: user._id,
+      messageCount: 0,
+      reconnectAttempts: 0,
+      deniedRoomAttempts: 0,
+      lastActivity: new Date(),
+      userAgent: socket.request.headers['user-agent'],
+      ip: this.getClientIP(socket)
+    });
+
+    // Store connection info in local tracker for quick access
+    this.connectionTracker.set(socket.id, {
+      userId: user._id,
+      connectedAt: new Date(),
+      messageCount: 0,
+      reconnectAttempts: 0,
+      deniedRoomAttempts: 0,
+      lastActivity: new Date(),
+      userAgent: socket.request.headers['user-agent'],
+      ip: this.getClientIP(socket),
+      memoryTracker: connectionTracker
+    });
+
+    // Clean up old connections
+    this.cleanupOldConnections();
+  }
+
+  isRateLimited(identifier, type) {
+    const key = `${identifier}:${type}`;
+    const now = Date.now();
+    const windowStart = now - this.config.messageRateLimit.windowMs;
+
+    if (!this.rateLimiter.has(key)) {
+      this.rateLimiter.set(key, []);
+    }
+
+    const requests = this.rateLimiter.get(key);
+    const validRequests = requests.filter(time => time > windowStart);
+
+    if (validRequests.length >= this.config.messageRateLimit.max) {
+      return true;
+    }
+
+    validRequests.push(now);
+    this.rateLimiter.set(key, validRequests);
+    return false;
+  }
+
+  validateEventType(type) {
+    const validTypes = [
+      'subscribe', 'unsubscribe', 'message', 'ping', 'pong',
+      'budget:update', 'budget:alert', 'api-monitoring:update',
+      'api-monitoring:error', 'security:event', 'system:health'
+    ];
+    return validTypes.includes(type);
+  }
+
+  validateMessageData(type, data, user) {
+    // Basic validation based on message type
+    switch (type) {
+      case 'subscribe':
+      case 'unsubscribe':
+        return typeof data === 'object' && data !== null;
+      
+      case 'message':
+        return typeof data === 'string' && data.length <= 10000;
+      
+      default:
+        return true;
+    }
+  }
+
+  sanitizeMessageData(data) {
+    if (typeof data === 'string') {
+      // Remove potentially dangerous characters
+      return data.replace(/[<>]/g, '');
+    }
+    
+    if (typeof data === 'object' && data !== null) {
+      const sanitized = {};
+      for (const [key, value] of Object.entries(data)) {
+        if (typeof value === 'string') {
+          sanitized[key] = value.replace(/[<>]/g, '');
+        } else {
+          sanitized[key] = value;
+        }
+      }
+      return sanitized;
+    }
+    
+    return data;
+  }
+
+  parseRoomName(roomName) {
+    // Parse room names like "budget:cs-department", "api-monitoring:global", etc.
+    const parts = roomName.split(':');
+    if (parts.length < 2) return null;
+
+    return {
+      type: parts[0],
+      scope: parts[1],
+      department: parts[2] || null,
+      securityLevel: parts[3] || 'standard'
+    };
+  }
+
+  getRoomPermission(userRole, roomParts) {
+    const rolePermissions = {
+      'SUPER_ADMIN': {
+        canAccess: true,
+        actions: ['join', 'leave', 'send', 'receive'],
+        securityLevel: 'all'
+      },
+      'UNIVERSITY_ADMIN': {
+        canAccess: true,
+        actions: ['join', 'leave', 'send', 'receive'],
+        securityLevel: ['standard', 'enhanced']
+      },
+      'SECURITY_ADMIN': {
+        canAccess: roomParts.type === 'security' || roomParts.type === 'api-monitoring',
+        actions: ['join', 'leave', 'receive'],
+        securityLevel: ['standard', 'enhanced']
+      },
+      'DEPARTMENT_ADMIN': {
+        canAccess: roomParts.type === 'budget' || roomParts.type === 'department',
+        actions: ['join', 'leave', 'send', 'receive'],
+        securityLevel: 'standard'
+      },
+      'USER': {
+        canAccess: roomParts.type === 'budget' && roomParts.scope !== 'global',
+        actions: ['join', 'leave', 'receive'],
+        securityLevel: 'standard'
+      }
+    };
+
+    return rolePermissions[userRole] || { canAccess: false, actions: [], securityLevel: [] };
+  }
+
+  validateDepartmentAccess(user, department) {
+    if (!department) return true;
+    if (user.role === 'SUPER_ADMIN' || user.role === 'UNIVERSITY_ADMIN') return true;
+    return user.department === department || RoleService.canManageDepartment(user.role, user.department, department);
+  }
+
+  validateRoomAction(permission, action) {
+    return permission.actions.includes(action);
+  }
+
+  getClientIP(socket) {
+    return socket.request.headers['x-forwarded-for'] || 
+           socket.request.connection.remoteAddress || 
+           socket.request.socket.remoteAddress;
+  }
+
+  getUserConnectionCount(userId) {
+    let count = 0;
+    for (const connection of this.connectionTracker.values()) {
+      if (connection.userId === userId) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  recordSecurityEvent(type, data) {
+    const event = {
+      id: `security_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      type,
+      timestamp: new Date(),
+      data
+    };
+
+    this.securityEvents.push(event);
+    
+    // Keep only recent events
+    const cutoff = Date.now() - this.config.securityEventRetention;
+    this.securityEvents = this.securityEvents.filter(e => new Date(e.timestamp).getTime() > cutoff);
+
+    logger.warn(`[WebSocketSecurity] Security event: ${type}`, data);
+  }
+
+  cleanupOldConnections() {
+    const now = Date.now();
+    const timeout = this.config.connectionTimeout;
+
+    for (const [socketId, connection] of this.connectionTracker) {
+      if (now - connection.lastActivity.getTime() > timeout) {
+        this.connectionTracker.delete(socketId);
+      }
+    }
+  }
+
+  initializeSecurityMonitoring() {
+    // Periodic cleanup tasks using memory manager
+    this.cleanupInterval = webSocketMemoryManager.createManagedInterval(() => {
+      this.cleanupOldConnections();
+      this.cleanupRateLimiter();
+    }, 5 * 60 * 1000); // Every 5 minutes
+  }
+
+  cleanupRateLimiter() {
+    const now = Date.now();
+    const windowStart = now - this.config.messageRateLimit.windowMs;
+
+    for (const [key, requests] of this.rateLimiter) {
+      const validRequests = requests.filter(time => time > windowStart);
+      if (validRequests.length === 0) {
+        this.rateLimiter.delete(key);
+      } else {
+        this.rateLimiter.set(key, validRequests);
+      }
+    }
+  }
+
+  /**
+   * Clean up connection and all associated resources
+   */
+  cleanupConnection(socketId) {
+    const connection = this.connectionTracker.get(socketId);
+    if (!connection) return;
+
+    // Clean up rate limiter entries for this connection
+    const rateLimiterKeys = Array.from(this.rateLimiter.keys()).filter(key => 
+      key.startsWith(socketId)
+    );
+    rateLimiterKeys.forEach(key => {
+      this.rateLimiter.delete(key);
+    });
+
+    // Clean up security events for this connection
+    this.securityEvents = this.securityEvents.filter(event => 
+      event.socketId !== socketId
+    );
+
+    // Remove from room permissions
+    this.roomPermissions.delete(socketId);
+
+    // Remove from connection tracker
+    this.connectionTracker.delete(socketId);
+
+    // Trigger memory manager cleanup
+    webSocketMemoryManager.cleanupConnection(socketId);
+
+    logger.debug(`[WebSocketSecurity] Cleaned up connection resources: ${socketId}`);
+  }
+
+  // Security monitoring and reporting methods
+  getSecurityStats() {
+    return {
+      activeConnections: this.connectionTracker.size,
+      securityEvents: this.securityEvents.length,
+      blacklistedIPs: this.blacklist.size,
+      rateLimitedConnections: this.rateLimiter.size,
+      recentEvents: this.securityEvents.slice(-10)
+    };
+  }
+
+  getSecurityReport() {
+    const now = Date.now();
+    const lastHour = now - 60 * 60 * 1000;
+    const last24Hours = now - 24 * 60 * 60 * 1000;
+
+    return {
+      summary: {
+        totalConnections: this.connectionTracker.size,
+        totalSecurityEvents: this.securityEvents.length,
+        blacklistedIPs: this.blacklist.size
+      },
+      events: {
+        lastHour: this.securityEvents.filter(e => new Date(e.timestamp).getTime() > lastHour),
+        last24Hours: this.securityEvents.filter(e => new Date(e.timestamp).getTime() > last24Hours)
+      },
+      topEventTypes: this.getTopEventTypes(),
+      suspiciousIPs: this.getSuspiciousIPs()
+    };
+  }
+
+  getTopEventTypes() {
+    const eventCounts = {};
+    this.securityEvents.forEach(event => {
+      eventCounts[event.type] = (eventCounts[event.type] || 0) + 1;
+    });
+
+    return Object.entries(eventCounts)
+      .sort(([,a], [,b]) => b - a)
+      .slice(0, 5)
+      .map(([type, count]) => ({ type, count }));
+  }
+
+  getSuspiciousIPs() {
+    const ipCounts = {};
+    this.securityEvents.forEach(event => {
+      const ip = event.data.ip;
+      if (ip) {
+        ipCounts[ip] = (ipCounts[ip] || 0) + 1;
+      }
+    });
+
+    return Object.entries(ipCounts)
+      .filter(([, count]) => count > this.config.suspiciousActivityThreshold)
+      .sort(([,a], [,b]) => b - a)
+      .slice(0, 10)
+      .map(([ip, count]) => ({ ip, count }));
+  }
+}
+
+// Export singleton instance
+const webSocketSecurityService = new WebSocketSecurityService();
+
+module.exports = {
+  WebSocketSecurityService,
+  webSocketSecurityService
+};

@@ -1,0 +1,189 @@
+# LIBRECHAT ADMIN PANEL SHADCN/UI TRANSFORMATION PROMPT
+
+## MISSION: TRANSFORM EXISTING ADMIN PANEL WITH SHADCN/UI WITHOUT BREAKING FUNCTIONALITY
+
+You are tasked with transforming LibreChat's existing admin panel using shadcn/ui components while preserving ALL existing functionality. This is a VISUAL REDESIGN ONLY - no business logic changes.
+
+## CRITICAL REQUIREMENTS
+
+**DO NOT ASSUME ANYTHING:**
+- Examine the existing AdminDashboard.tsx, UserManagement.tsx, and UniversitySidePanel.tsx files first
+- Identify ALL current features, props, state management, and API calls
+- Map every existing function to ensure nothing is lost
+- Preserve ALL existing component interfaces and props
+
+**ZERO BREAKING CHANGES:**
+- Maintain all existing prop interfaces
+- Keep all state management (Recoil atoms/selectors) intact
+- Preserve all API calls and data fetching patterns
+- Maintain all event handlers and callback functions
+- Keep all routing and navigation logic unchanged
+
+**SHADCN/UI INTEGRATION:**
+- Use MCP-connected shadcn/ui components exclusively
+- Replace ONLY the visual components, not the logic
+- Implement proper TypeScript interfaces
+- Ensure responsive design with Tailwind CSS classes
+
+## SPECIFIC FILES TO TRANSFORM
+
+### 1. AdminDashboard.tsx
+**Current Analysis Required:**
+- What tabs/sections currently exist?
+- What metrics/cards are displayed?
+- What data visualization components are used?
+- What filters or controls are present?
+- What modals or dialogs are implemented?
+
+**Transformation Requirements:**
+```typescript
+// Replace existing UI with shadcn/ui equivalents
+// Current tabs → <Tabs> + <TabsList> + <TabsContent>
+// Current cards → <Card> + <CardHeader> + <CardContent>
+// Current buttons → <Button> with appropriate variants
+// Current modals → <Dialog> + <DialogContent>
+// Current dropdowns → <DropdownMenu> components
+```
+
+### 2. UserManagement.tsx
+**Current Analysis Required:**
+- What table structure exists for user data?
+- What search/filter functionality is implemented?
+- What user actions are available (edit, delete, etc.)?
+- What forms are used for user creation/editing?
+- What pagination or sorting exists?
+
+**Transformation Requirements:**
+```typescript
+// Replace with shadcn/ui data table pattern
+// Current table → <Table> + <TableHeader> + <TableBody>
+// Current search → <Input> with search icon
+// Current pagination → Custom pagination with <Button>
+// Current forms → <Form> + form field components
+// Current action buttons → <DropdownMenu> with actions
+```
+
+### 3. UniversitySidePanel.tsx
+**Current Analysis Required:**
+- What navigation items are present?
+- What icons are used for menu items?
+- What active states exist?
+- What collapsible sections are implemented?
+- What university-specific branding elements exist?
+
+**Transformation Requirements:**
+```typescript
+// Transform to modern sidebar with shadcn/ui
+// Current nav items → <Button> variant="ghost" for nav
+// Current icons → Lucide React icons
+// Current active states → Proper state management with styling
+// Current collapsible → <Collapsible> components
+```
+
+## IMPLEMENTATION APPROACH
+
+### Step 1: Analysis Phase
+1. **Read all existing files** - Do not assume component structure
+2. **Map all props and interfaces** - Document every prop and callback
+3. **Identify all state variables** - Note all useState, useEffect, Recoil state
+4. **List all external dependencies** - API calls, routing, context usage
+
+### Step 2: Component Replacement
+1. **Install required shadcn/ui components**:
+```bash
+npx shadcn-ui@latest add card button input table tabs dialog dropdown-menu collapsible
+```
+
+2. **Create component mapping**:
+```typescript
+// Example mapping - adjust based on actual findings
+OLD_COMPONENT → NEW_SHADCN_COMPONENT
+existing-card → <Card>
+existing-button → <Button>
+existing-modal → <Dialog>
+existing-dropdown → <DropdownMenu>
+```
+
+### Step 3: Preserve Functionality
+1. **Keep all existing hooks and state**
+2. **Maintain all props drilling**
+3. **Preserve all event handlers**
+4. **Keep all API integration points**
+5. **Maintain all conditional rendering logic**
+
+### Step 4: Styling Migration
+1. **Replace existing CSS classes with Tailwind**
+2. **Use shadcn/ui default styling**
+3. **Implement responsive design**
+4. **Add university branding variables**
+
+## EXAMPLE TRANSFORMATION PATTERN
+
+```typescript
+// BEFORE (existing LibreChat component)
+<div className="existing-card-class">
+  <div className="existing-header">
+    <h3>{title}</h3>
+    <button onClick={onAction} className="existing-button">
+      Action
+    </button>
+  </div>
+  <div className="existing-content">
+    {content}
+  </div>
+</div>
+
+// AFTER (shadcn/ui transformation)
+<Card>
+  <CardHeader>
+    <CardTitle>{title}</CardTitle>
+    <Button onClick={onAction} variant="outline" size="sm">
+      Action
+    </Button>
+  </CardHeader>
+  <CardContent>
+    {content}
+  </CardContent>
+</Card>
+```
+
+## TESTING REQUIREMENTS
+
+**Before Declaring Complete:**
+1. **Functional Testing** - Every button, form, navigation item works
+2. **Data Flow Testing** - All API calls and state updates work
+3. **Responsive Testing** - Mobile and desktop layouts work
+4. **Integration Testing** - Pricing tier restrictions still work
+5. **University Branding** - Custom colors and logos display correctly
+
+## SPECIFIC QUESTIONS TO ADDRESS
+
+**For AdminDashboard.tsx:**
+- What specific metrics are displayed in cards?
+- What chart/visualization libraries are used?
+- What filter/search functionality exists?
+- What export/download features are present?
+
+**For UserManagement.tsx:**
+- What columns exist in the user table?
+- What user roles/permissions are managed?
+- What bulk actions are available?
+- What validation rules exist for user forms?
+
+**For UniversitySidePanel.tsx:**
+- What menu structure exists currently?
+- What University-specific elements are displayed?
+- What navigation state management is implemented?
+- What branding customization points exist?
+
+## OUTPUT REQUIREMENTS
+
+Provide:
+1. **Complete analysis** of existing components
+2. **Detailed transformation plan** with specific shadcn/ui components
+3. **Updated TypeScript interfaces** if needed
+4. **Full component code** with shadcn/ui implementation
+5. **Migration checklist** to verify nothing is broken
+6. **Testing verification steps**
+
+**REMEMBER: This is a VISUAL redesign only. All functionality must work exactly as before, just with modern shadcn/ui appearance and better university customization capabilities.**

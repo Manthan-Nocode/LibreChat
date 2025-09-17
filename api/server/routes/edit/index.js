@@ -14,6 +14,7 @@ const {
   messageUserLimiter,
   validateConvoAccess,
 } = require('~/server/middleware');
+const aiBudgetTracker = require('~/server/middleware/aiBudgetTracker');
 
 const { LIMIT_CONCURRENT_MESSAGES, LIMIT_MESSAGE_IP, LIMIT_MESSAGE_USER } = process.env ?? {};
 
@@ -22,6 +23,9 @@ const router = express.Router();
 router.use(requireJwtAuth);
 router.use(checkBan);
 router.use(uaParser);
+
+// Add AI budget tracking middleware for all AI requests
+router.use(aiBudgetTracker.middleware());
 
 if (isEnabled(LIMIT_CONCURRENT_MESSAGES)) {
   router.use(concurrentLimiter);

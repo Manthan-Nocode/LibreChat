@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University System Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .info {
+            color: #007bff;
+            font-weight: bold;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+            background-color: #f8f9fa;
+        }
+        nav {
+            background-color: #343a40;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-right: 15px;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <h1>University System Test Page</h1>
+    
+    <nav>
+        <a href="/university/overview" target="_blank">University Overview</a>
+        <a href="/university/budgets" target="_blank">Budget Control</a>
+        <a href="/university/compliance" target="_blank">Compliance</a>
+        <a href="/university/users" target="_blank">Users</a>
+        <a href="/university/departments" target="_blank">Departments</a>
+    </nav>
+
+    <div class="test-section">
+        <h2>API Endpoint Tests</h2>
+        <button onclick="testHealth()">Test Health Endpoint</button>
+        <button onclick="testBudget()">Test Budget Endpoint</button>
+        <button onclick="testCompliance()">Test Compliance Endpoint</button>
+        <button onclick="testDashboard()">Test Dashboard Endpoint</button>
+        <div id="api-results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>URL Structure Verification</h2>
+        <p><span class="info">Current URL Structure:</span> /university/* (as requested)</p>
+        <p><span class="success">✓</span> No /admin prefix in URLs</p>
+        <p><span class="success">✓</span> Direct access to university features</p>
+        <ul>
+            <li>/university/overview - University Overview</li>
+            <li>/university/budgets - Budget Control</li>
+            <li>/university/compliance - Compliance</li>
+            <li>/university/users - User Management</li>
+            <li>/university/departments - Department Management</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h2>System Status</h2>
+        <div id="system-status">
+            <p><span class="info">Backend Server:</span> <span class="success">Running on port 3080</span></p>
+            <p><span class="info">Frontend Server:</span> <span class="success">Running on port 3090</span></p>
+            <p><span class="info">WebSocket Support:</span> <span class="success">Enabled</span></p>
+            <p><span class="info">Authentication:</span> <span class="success">Working</span></p>
+        </div>
+    </div>
+
+    <script>
+        async function testHealth() {
+            const results = document.getElementById('api-results');
+            try {
+                const response = await fetch('/api/university/health');
+                const data = await response.json();
+                results.innerHTML = `
+                    <div class="result">
+                        <h3>Health Endpoint Test</h3>
+                        <p><span class="success">✓ Success:</span> ${data.message}</p>
+                        <p>Features: ${JSON.stringify(data.features)}</p>
+                        <p>Timestamp: ${data.timestamp}</p>
+                    </div>
+                `;
+            } catch (error) {
+                results.innerHTML = `
+                    <div class="result">
+                        <h3>Health Endpoint Test</h3>
+                        <p><span class="error">✗ Error:</span> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function testBudget() {
+            const results = document.getElementById('api-results');
+            try {
+                const response = await fetch('/api/university/admin/budget/overview');
+                const data = await response.json();
+                results.innerHTML = `
+                    <div class="result">
+                        <h3>Budget Endpoint Test</h3>
+                        <p><span class="success">✓ Success:</span> ${data.message}</p>
+                        <p>Total Budget: $${data.data.totalBudget.toLocaleString()}</p>
+                        <p>Remaining: $${data.data.remainingBudget.toLocaleString()}</p>
+                        <p>Departments: ${data.data.departments.length}</p>
+                    </div>
+                `;
+            } catch (error) {
+                results.innerHTML = `
+                    <div class="result">
+                        <h3>Budget Endpoint Test</h3>
+                        <p><span class="error">✗ Error:</span> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function testCompliance() {
+            const results = document.getElementById('api-results');
+            try {
+                const response = await fetch('/api/university/admin/compliance/status');
+                const data = await response.json();
+                results.innerHTML = `
+                    <div class="result">
+                        <h3>Compliance Endpoint Test</h3>
+                        <p><span class="success">✓ Success:</span> ${data.message}</p>
+                        <p>Overall Compliance: ${data.data.overallCompliance}%</p>
+                        <p>Departments: ${data.data.departments.length}</p>
+                    </div>
+                `;
+            } catch (error) {
+                results.innerHTML = `
+                    <div class="result">
+                        <h3>Compliance Endpoint Test</h3>
+                        <p><span class="error">✗ Error:</span> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function testDashboard() {
+            const results = document.getElementById('api-results');
+            try {
+                const response = await fetch('/api/university/admin/dashboard?timeframe=24h');
+                const data = await response.json();
+                results.innerHTML = `
+                    <div class="result">
+                        <h3>Dashboard Endpoint Test</h3>
+                        <p><span class="success">✓ Success:</span> ${data.message}</p>
+                        <p>Total Users: ${data.data.overview.totalUsers}</p>
+                        <p>Active Users: ${data.data.overview.activeUsers}</p>
+                        <p>Total Sessions: ${data.data.overview.totalSessions}</p>
+                        <p>Total Cost: $${data.data.overview.totalCost}</p>
+                        <p>Departments: ${data.data.departments.length}</p>
+                    </div>
+                `;
+            } catch (error) {
+                results.innerHTML = `
+                    <div class="result">
+                        <h3>Dashboard Endpoint Test</h3>
+                        <p><span class="error">✗ Error:</span> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

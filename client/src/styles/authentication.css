@@ -1,0 +1,123 @@
+/* Authentication and logout styles to prevent screen glitches */
+
+/* Logout transition styles */
+.logout-transition {
+  transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+}
+
+.logout-in-progress {
+  position: relative;
+}
+
+.logout-in-progress::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.8);
+  z-index: 9999;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+  animation: fadeOut 0.3s ease-in-out;
+}
+
+.logout-in-progress::after {
+  content: 'Logging out...';
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10000;
+  color: #333;
+  font-size: 16px;
+  font-weight: 500;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+/* Cleanup progress styles */
+.cleanup-in-progress {
+  pointer-events: none;
+  user-select: none;
+}
+
+.cleanup-in-progress * {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Prevent layout shifts during authentication changes */
+.auth-wrapper {
+  min-height: 100vh;
+  position: relative;
+}
+
+/* Fade out animation */
+@keyframes fadeOut {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Pulse animation for logout message */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Fix for screen glitches in components with heavy rendering */
+.glitch-fix {
+  contain: layout style paint;
+  will-change: opacity, transform;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+/* Smooth transitions for authentication state changes */
+.auth-state-transition {
+  transition: all 0.2s ease-in-out;
+}
+
+/* Prevent flickering during route changes */
+.no-flicker {
+  -webkit-backface-visibility: hidden;
+  -moz-backface-visibility: hidden;
+  -ms-backface-visibility: hidden;
+  backface-visibility: hidden;
+  -webkit-perspective: 1000;
+  -moz-perspective: 1000;
+  -ms-perspective: 1000;
+  perspective: 1000;
+  -webkit-transform-style: preserve-3d;
+  -moz-transform-style: preserve-3d;
+  -ms-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+}
+
+/* Fix for mobile Safari rendering issues */
+@media screen and (max-width: 768px) {
+  .logout-in-progress::after {
+    font-size: 14px;
+    padding: 10px 20px;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  }
+}
+
+/* Print media fixes */
+@media print {
+  .logout-in-progress::before,
+  .logout-in-progress::after {
+    display: none;
+  }
+}

@@ -1,0 +1,63 @@
+{
+	"id": "librechat-university-env",
+	"name": "LibreChat University Environment",
+	"values": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:3080/api",
+			"enabled": true,
+			"type": "default"
+		},
+		{
+			"key": "jwt_token",
+			"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4YzNlOThlZTRiMThjNDg4YjgzNjA3ZiIsInVzZXJuYW1lIjoiYWRtaW4iLCJwcm92aWRlciI6ImxvY2FsIiwiZW1haWwiOiJhZG1pbkB1bml2ZXJzaXR5LmVkdSIsInJvbGUiOiJBRE1JTiIsImlhdCI6MTc1NzY5NTI0OSwiZXhwIjoxNzU3Njk2MTQ5fQ.3pFwvxQWGg1J695TdO8E1P1HUj_ZNFUr4itnQjgLoMQ",
+			"enabled": true,
+			"type": "any"
+		},
+		{
+			"key": "login_email",
+			"value": "admin@university.edu",
+			"enabled": true,
+			"type": "default"
+		},
+		{
+			"key": "login_password",
+			"value": "admin123",
+			"enabled": true,
+			"type": "default"
+		},
+		{
+			"key": "user_id",
+			"value": "",
+			"enabled": true,
+			"type": "any"
+		},
+		{
+			"key": "department_id",
+			"value": "",
+			"enabled": true,
+			"type": "any"
+		},
+		{
+			"key": "budget_id",
+			"value": "",
+			"enabled": true,
+			"type": "any"
+		},
+		{
+			"key": "current_year",
+			"value": "2025",
+			"enabled": true,
+			"type": "default"
+		},
+		{
+			"key": "current_month",
+			"value": "9",
+			"enabled": true,
+			"type": "default"
+		}
+	],
+	"_postman_variable_scope": "environment",
+	"_postman_exported_at": "2025-09-12T16:11:31.643Z",
+	"_postman_exported_using": "Postman/10.24.0"
+}

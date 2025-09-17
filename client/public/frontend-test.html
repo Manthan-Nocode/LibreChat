@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frontend Error Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .error { color: red; }
+        .success { color: green; }
+        .info { color: blue; }
+    </style>
+</head>
+<body>
+    <h1>Frontend Error Detection</h1>
+    <div id="results"></div>
+    
+    <script>
+        const results = document.getElementById('results');
+        
+        // Test 1: Check if frontend is running
+        async function testFrontend() {
+            try {
+                const response = await fetch('http://localhost:3090/');
+                if (response.ok) {
+                    results.innerHTML += '<div class="success">✓ Frontend server is running on port 3090</div>';
+                } else {
+                    results.innerHTML += '<div class="error">✗ Frontend server returned status: ' + response.status + '</div>';
+                }
+            } catch (error) {
+                results.innerHTML += '<div class="error">✗ Frontend server not accessible: ' + error.message + '</div>';
+            }
+        }
+        
+        // Test 2: Check university route
+        async function testUniversityRoute() {
+            try {
+                const response = await fetch('http://localhost:3090/university');
+                if (response.ok) {
+                    results.innerHTML += '<div class="success">✓ University route is accessible</div>';
+                } else {
+                    results.innerHTML += '<div class="error">✗ University route returned status: ' + response.status + '</div>';
+                }
+            } catch (error) {
+                results.innerHTML += '<div class="error">✗ University route not accessible: ' + error.message + '</div>';
+            }
+        }
+        
+        // Test 3: Check backend API
+        async function testBackendAPI() {
+            try {
+                const response = await fetch('http://localhost:3080/api/university/health');
+                if (response.ok) {
+                    const data = await response.json();
+                    results.innerHTML += '<div class="success">✓ Backend API is working: ' + data.message + '</div>';
+                } else {
+                    results.innerHTML += '<div class="error">✗ Backend API returned status: ' + response.status + '</div>';
+                }
+            } catch (error) {
+                results.innerHTML += '<div class="error">✗ Backend API not accessible: ' + error.message + '</div>';
+            }
+        }
+        
+        // Run all tests
+        testFrontend();
+        testUniversityRoute();
+        testBackendAPI();
+        
+        // Check for common issues
+        setTimeout(() => {
+            results.innerHTML += '<div class="info">ℹ Check the browser console (F12) for JavaScript errors</div>';
+            results.innerHTML += '<div class="info">ℹ Check the Network tab for failed API requests</div>';
+            results.innerHTML += '<div class="info">ℹ Make sure you are logged in to access university features</div>';
+        }, 2000);
+    </script>
+</body>
+</html>

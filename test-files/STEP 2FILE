@@ -1,0 +1,91 @@
+# JWT Authentication Fix - Implementation Instructions
+
+## Problem Context
+The university admin panel routes are returning 401 Unauthorized because standard JWT tokens lack the required admin role fields. Investigation revealed that the library's `generateToken()` function only includes basic user fields (id, username, email, provider) and ignores custom properties.
+
+## Solution Identified
+Replace the library's `generateToken()` with the existing `UnifiedJWTService` which already generates comprehensive JWT tokens with all required admin fields:
+- `role: user.role`
+- `isUniversityAdmin: user.isUniversityAdmin || false`
+- `isSuperAdmin: user.role === 'SUPER_ADMIN'`
+
+## IMPLEMENTATION INSTRUCTIONS
+
+### Step 1: Modify AuthService.js
+
+**File:** `api/server/services/AuthService.js`
+**Location:** Lines 361-362 in the `setAuthTokens()` function
+
+**Current Code:**
+```javascript
+const user = await getUserById(userId);
+const token = await generateToken(user);
+```
+
+**Replace With:**
+```javascript
+const user = await getUserById(userId);
+
+// Set university admin flag based on role
+user.isUniversityAdmin = user.role === SystemRoles.ADMIN ||
+                         (user.role && user.role.includes('UNIVERSITY'));
+
+// Use UnifiedJWTService instead of library generateToken
+const { UnifiedJWTService } = require('~/services/UnifiedJWTService');
+const jwtService = new UnifiedJWTService();
+const token = (await jwtService.generateToken(user)).token;
+```
+
+### Step 2: Verify Implementation
+
+**After making the changes:**
+
+1. **Test Admin Login:**
+   - Login with an admin user
+   - Decode the JWT token and verify it contains:
+     - `role: "ADMIN"` (or appropriate role)
+     - `isUniversityAdmin: true`
+     - `isSuperAdmin: true/false`
+
+2. **Test Dashboard Access:**
+   - Make request to: `GET /api/university/admin/dashboard?timeframe=24h`
+   - Should return 200 OK instead of 401 Unauthorized
+   - Verify the response contains dashboard data
+
+3. **Test Normal User Access:**
+   - Login with regular (non-admin) user
+   - Verify they can still access user routes
+   - Verify they cannot access admin routes
+
+### Step 3: Clean Up (Only After Successful Testing)
+
+**Remove Conflicting Routes:**
+- Delete file: `api/routes/university/admin.js`
+- This file contains duplicate routes that use incompatible authentication
+
+**Verify Route Cleanup:**
+- Ensure all university admin routes still work after deletion
+- Check that only `api/server/routes/university/index.js` handles university routes
+
+## Success Criteria
+
+✅ Admin users can access `/api/university/admin/dashboard` without 401 errors  
+✅ JWT tokens contain `isUniversityAdmin: true` for admin users  
+✅ Normal users remain unaffected  
+✅ No breaking changes to existing functionality  
+✅ Conflicting route files removed safely  
+
+## Implementation Notes
+
+- **Minimal Risk:** Single line change using existing tested code
+- **Backward Compatible:** New tokens work with existing middleware
+- **Zero Downtime:** Existing sessions remain valid during deployment
+- **Rollback Plan:** If issues arise, revert to original `generateToken(user)` line
+
+## Expected Outcome
+
+After implementation, the error `"Unauthorized access. Admin privileges required."` should be resolved, and admin users should have full access to university admin panel functionality.
+
+---
+
+**Proceed with Step 1, test thoroughly, then continue to cleanup only after confirming the fix works.**

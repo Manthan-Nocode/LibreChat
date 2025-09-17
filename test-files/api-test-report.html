@@ -1,0 +1,291 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LibreChat University API Test Report</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 30px;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .summary {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        .summary-item {
+            text-align: center;
+            padding: 15px;
+            border-radius: 6px;
+        }
+        .summary-item.total {
+            background: #e9ecef;
+        }
+        .summary-item.passed {
+            background: #d4edda;
+            color: #155724;
+        }
+        .summary-item.failed {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .test-category {
+            margin-bottom: 30px;
+        }
+        .category-title {
+            background: #007bff;
+            color: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+        .test-item {
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+        .test-header {
+            padding: 15px;
+            background: #f8f9fa;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .test-name {
+            font-weight: bold;
+            flex: 1;
+        }
+        .test-status {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-passed {
+            background: #28a745;
+            color: white;
+        }
+        .status-failed {
+            background: #dc3545;
+            color: white;
+        }
+        .test-details {
+            padding: 15px;
+            background: white;
+            display: none;
+        }
+        .test-item.expanded .test-details {
+            display: block;
+        }
+        .test-description {
+            color: #666;
+            margin-bottom: 10px;
+        }
+        .test-expected, .test-actual {
+            margin-bottom: 10px;
+        }
+        .test-expected {
+            color: #28a745;
+        }
+        .test-actual {
+            color: #dc3545;
+        }
+        .timestamp {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        .expand-btn {
+            background: none;
+            border: none;
+            color: #007bff;
+            cursor: pointer;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 LibreChat University API Test Report</h1>
+        <div class="timestamp">Generated on: 12/9/2025, 4:11:31 pm</div>
+        
+        <div class="summary">
+            <div class="summary-item total">
+                <div style="font-size: 24px; font-weight: bold;">6</div>
+                <div>Total Tests</div>
+            </div>
+            <div class="summary-item passed">
+                <div style="font-size: 24px; font-weight: bold;">5</div>
+                <div>Passed</div>
+            </div>
+            <div class="summary-item failed">
+                <div style="font-size: 24px; font-weight: bold;">1</div>
+                <div>Failed</div>
+            </div>
+            <div class="summary-item" style="background: #f8d7da; color: #721c24;">
+                <div style="font-size: 24px; font-weight: bold;">⚠️</div>
+                <div>Overall Status</div>
+            </div>
+        </div>
+
+        <div class="test-results">
+            
+                <div class="test-category">
+                    <div class="category-title">Authentication Tests</div>
+                    
+                        <div class="test-item" id="test-authentication-0">
+                            <div class="test-header">
+                                <div class="test-name">Login Validation - Short Password</div>
+                                <div class="test-status status-passed">
+                                    PASSED
+                                </div>
+                                <button class="expand-btn" onclick="toggleDetails('authentication-0')">Details ▼</button>
+                            </div>
+                            <div class="test-details">
+                                <div class="test-description">Test password length validation</div>
+                                <div class="test-expected"><strong>Expected:</strong> "password: String must contain at least 8 character(s)"</div>
+                                <div class="test-actual"><strong>Actual:</strong> {"message":"password: String must contain at least 8 character(s)"}</div>
+                                <div><strong>Response Time:</strong> N/Ams</div>
+                                <div><strong>Status Code:</strong> 404</div>
+                            </div>
+                        </div>
+                    
+                        <div class="test-item" id="test-authentication-1">
+                            <div class="test-header">
+                                <div class="test-name">Login Validation - Email Not Found</div>
+                                <div class="test-status status-passed">
+                                    PASSED
+                                </div>
+                                <button class="expand-btn" onclick="toggleDetails('authentication-1')">Details ▼</button>
+                            </div>
+                            <div class="test-details">
+                                <div class="test-description">Test email existence validation</div>
+                                <div class="test-expected"><strong>Expected:</strong> "Email does not exist."</div>
+                                <div class="test-actual"><strong>Actual:</strong> {"message":"Email does not exist."}</div>
+                                <div><strong>Response Time:</strong> N/Ams</div>
+                                <div><strong>Status Code:</strong> 404</div>
+                            </div>
+                        </div>
+                    
+                </div>
+            
+                <div class="test-category">
+                    <div class="category-title">CoreEndpoints Tests</div>
+                    
+                        <div class="test-item" id="test-coreEndpoints-0">
+                            <div class="test-header">
+                                <div class="test-name">Models Endpoint (No Auth)</div>
+                                <div class="test-status status-passed">
+                                    PASSED
+                                </div>
+                                <button class="expand-btn" onclick="toggleDetails('coreEndpoints-0')">Details ▼</button>
+                            </div>
+                            <div class="test-details">
+                                <div class="test-description">Test that models endpoint requires authentication</div>
+                                <div class="test-expected"><strong>Expected:</strong> "Unauthorized"</div>
+                                <div class="test-actual"><strong>Actual:</strong> "Unauthorized"</div>
+                                <div><strong>Response Time:</strong> N/Ams</div>
+                                <div><strong>Status Code:</strong> 401</div>
+                            </div>
+                        </div>
+                    
+                        <div class="test-item" id="test-coreEndpoints-1">
+                            <div class="test-header">
+                                <div class="test-name">Endpoints List (No Auth)</div>
+                                <div class="test-status status-failed">
+                                    FAILED
+                                </div>
+                                <button class="expand-btn" onclick="toggleDetails('coreEndpoints-1')">Details ▼</button>
+                            </div>
+                            <div class="test-details">
+                                <div class="test-description">Test that endpoints list requires authentication</div>
+                                <div class="test-expected"><strong>Expected:</strong> "Unauthorized"</div>
+                                <div class="test-actual"><strong>Actual:</strong> {"openAI":{"userProvide":false,"order":0},"OpenRouter":{"order":1,"type":"custom","userProvide":false,"userProvideURL":false,"modelDisplayLabel":"OpenRouter","iconURL":"https://openrouter.ai/favicon.ico"},"Coding Agent":{"order":1,"type":"custom","userProvide":false,"userProvideURL":false,"modelDisplayLabel":"Coding Agent","iconURL":"https://x.ai/favicon.ico"}}</div>
+                                <div><strong>Response Time:</strong> N/Ams</div>
+                                <div><strong>Status Code:</strong> 200</div>
+                            </div>
+                        </div>
+                    
+                        <div class="test-item" id="test-coreEndpoints-2">
+                            <div class="test-header">
+                                <div class="test-name">User Info (No Auth)</div>
+                                <div class="test-status status-passed">
+                                    PASSED
+                                </div>
+                                <button class="expand-btn" onclick="toggleDetails('coreEndpoints-2')">Details ▼</button>
+                            </div>
+                            <div class="test-details">
+                                <div class="test-description">Test that user info requires authentication</div>
+                                <div class="test-expected"><strong>Expected:</strong> "Unauthorized"</div>
+                                <div class="test-actual"><strong>Actual:</strong> "Unauthorized"</div>
+                                <div><strong>Response Time:</strong> N/Ams</div>
+                                <div><strong>Status Code:</strong> 401</div>
+                            </div>
+                        </div>
+                    
+                </div>
+            
+                <div class="test-category">
+                    <div class="category-title">UniversitySystem Tests</div>
+                    
+                        <div class="test-item" id="test-universitySystem-0">
+                            <div class="test-header">
+                                <div class="test-name">University Health (No Auth)</div>
+                                <div class="test-status status-passed">
+                                    PASSED
+                                </div>
+                                <button class="expand-btn" onclick="toggleDetails('universitySystem-0')">Details ▼</button>
+                            </div>
+                            <div class="test-details">
+                                <div class="test-description">Test that university health requires authentication</div>
+                                <div class="test-expected"><strong>Expected:</strong> "Unauthorized"</div>
+                                <div class="test-actual"><strong>Actual:</strong> "Unauthorized"</div>
+                                <div><strong>Response Time:</strong> N/Ams</div>
+                                <div><strong>Status Code:</strong> 401</div>
+                            </div>
+                        </div>
+                    
+                </div>
+            
+        </div>
+    </div>
+
+    <script>
+        function toggleDetails(testId) {
+            const element = document.getElementById('test-' + testId);
+            const button = element.querySelector('.expand-btn');
+            
+            if (element.classList.contains('expanded')) {
+                element.classList.remove('expanded');
+                button.textContent = 'Details ▼';
+            } else {
+                element.classList.add('expanded');
+                button.textContent = 'Details ▲';
+            }
+        }
+    </script>
+</body>
+</html>
+    

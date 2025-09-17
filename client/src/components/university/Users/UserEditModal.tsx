@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X, Save, AlertCircle } from 'lucide-react';
 import { cn } from '~/utils';
 import { useToastContext } from '@librechat/client';
+import TokenAllocationSlider from '../Departments/TokenAllocationSlider';
 
 interface User {
   _id: string;
@@ -166,39 +167,29 @@ export default function UserEditModal({ user, isOpen, onClose, onSave }: UserEdi
             <h4 className="text-md font-medium text-text-primary mb-4">Quota Settings</h4>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-text-primary mb-2">
-                  Monthly Budget ($)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={formData.monthlyBudget}
-                  onChange={(e) => handleInputChange('monthlyBudget', parseFloat(e.target.value) || 0)}
-                  className="w-full rounded-lg border border-border-light bg-surface-primary px-3 py-2 text-text-primary focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-                <p className="text-xs text-text-secondary mt-1">
-                  Total monthly spending limit including premium models
-                </p>
-              </div>
+              <TokenAllocationSlider
+                label="Monthly Budget ($)"
+                value={formData.monthlyBudget}
+                onChange={(value) => handleInputChange('monthlyBudget', value)}
+                min={0}
+                max={10000}
+                step={10}
+              />
+              <p className="text-xs text-text-secondary -mt-2">
+                Total monthly spending limit including premium models
+              </p>
 
-              <div>
-                <label className="block text-sm font-medium text-text-primary mb-2">
-                  Daily Token Limit
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="1000"
-                  value={formData.dailyTokenLimit}
-                  onChange={(e) => handleInputChange('dailyTokenLimit', parseInt(e.target.value) || 0)}
-                  className="w-full rounded-lg border border-border-light bg-surface-primary px-3 py-2 text-text-primary focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-                <p className="text-xs text-text-secondary mt-1">
-                  Maximum tokens per day (resets daily)
-                </p>
-              </div>
+              <TokenAllocationSlider
+                label="Daily Token Limit"
+                value={formData.dailyTokenLimit}
+                onChange={(value) => handleInputChange('dailyTokenLimit', value)}
+                min={0}
+                max={100000}
+                step={1000}
+              />
+              <p className="text-xs text-text-secondary -mt-2">
+                Maximum tokens per day (resets daily)
+              </p>
             </div>
 
             <div className="mt-4">

@@ -2,19 +2,25 @@ import React, { useState, useEffect } from 'react';
 // Using Extension Labs' standard HTML elements with CSS classes
 import { cn } from '~/utils';
 import { useLocalize } from '~/hooks';
+import { useAuthContext } from '~/hooks';
 import UserManagement from './UserManagement';
 import UserDetail from './UserDetail';
 // Using simple visualizations compatible with Extension Labs
-import { 
-  Users, 
-  DollarSign, 
-  Activity, 
-  TrendingUp, 
+import {
+  Users,
+  DollarSign,
+  Activity,
+  TrendingUp,
   AlertTriangle,
   Clock,
   Zap,
   Brain
 } from 'lucide-react';
+import { Card, CardHeader, CardTitle, CardContent } from '~/components/ui/card';
+import { Button } from '~/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import { Badge } from '~/components/ui/badge';
 
 // Types
 interface DashboardData {
@@ -59,6 +65,7 @@ const AdminDashboard: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('overview');
   const [selectedUser, setSelectedUser] = useState<any>(null);
+  const { token } = useAuthContext();
 
   useEffect(() => {
     fetchDashboardData();
@@ -67,9 +74,18 @@ const AdminDashboard: React.FC = () => {
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`/api/university/admin/dashboard?timeframe=${timeframe}`, {
+
+      if (!token) {
+        throw new Error('Authentication token not found. Please login again.');
+      }
+
+      const response = await fetch(`/api/university/admin/dashboard?timeframe=${timeframe}&_t=${Date.now()}`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
         }
       });
       
@@ -233,24 +249,11 @@ const AdminDashboard: React.FC = () => {
                 <CardTitle>Model Usage Distribution</CardTitle>
               </CardHeader>
               <CardContent>
-                <div width="100%" height={300}>
-                  <div>
-                    <div
-                      data={modelUsage}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={false}
-                      label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                      outerRadius={80}
-                      fill="#8884d8"
-                      dataKey="usage"
-                      nameKey="_id"
-                    >
-                      {modelUsage.map((entry, index) => (
-                        <div key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </div>
-                    <div formatter={(value, name) => [formatNumber(value as number), name]} />
+                <div className="h-64 flex items-center justify-center bg-gray-50 rounded-lg">
+                  <div className="text-center">
+                    <Brain className="h-8 w-8 mx-auto mb-2 text-gray-400" />
+                    <p className="text-sm text-gray-500">Chart visualization would be displayed here</p>
+                    <p className="text-xs text-gray-400 mt-1">Model usage data available</p>
                   </div>
                 </div>
               </CardContent>
@@ -262,13 +265,11 @@ const AdminDashboard: React.FC = () => {
                 <CardTitle>Cost by Model</CardTitle>
               </CardHeader>
               <CardContent>
-                <div width="100%" height={300}>
-                  <div data={modelUsage}>
-                    <div strokeDasharray="3 3" />
-                    <div dataKey="_id" />
-                    <div tickFormatter={(value) => `$${value}`} />
-                    <div formatter={(value) => [formatCurrency(value as number), 'Cost']} />
-                    <div dataKey="totalCost" fill="#8884d8" />
+                <div className="h-64 flex items-center justify-center bg-gray-50 rounded-lg">
+                  <div className="text-center">
+                    <DollarSign className="h-8 w-8 mx-auto mb-2 text-gray-400" />
+                    <p className="text-sm text-gray-500">Cost breakdown chart would be displayed here</p>
+                    <p className="text-xs text-gray-400 mt-1">Cost data available</p>
                   </div>
                 </div>
               </CardContent>
@@ -297,24 +298,11 @@ const AdminDashboard: React.FC = () => {
                 <CardTitle>Model Usage Distribution</CardTitle>
               </CardHeader>
               <CardContent>
-                <div width="100%" height={300}>
-                  <div>
-                    <div
-                      data={modelUsage}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={false}
-                      label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                      outerRadius={80}
-                      fill="#8884d8"
-                      dataKey="usage"
-                      nameKey="_id"
-                    >
-                      {modelUsage.map((entry, index) => (
-                        <div key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </div>
-                    <div formatter={(value, name) => [formatNumber(value as number), name]} />
+                <div className="h-64 flex items-center justify-center bg-gray-50 rounded-lg">
+                  <div className="text-center">
+                    <TrendingUp className="h-8 w-8 mx-auto mb-2 text-gray-400" />
+                    <p className="text-sm text-gray-500">Analytics chart would be displayed here</p>
+                    <p className="text-xs text-gray-400 mt-1">Analytics data available</p>
                   </div>
                 </div>
               </CardContent>
@@ -323,16 +311,14 @@ const AdminDashboard: React.FC = () => {
             {/* Cost Breakdown */}
             <Card>
               <CardHeader>
-                <CardTitle>Cost by Model</CardTitle>
+                <CardTitle>Cost Analytics</CardTitle>
               </CardHeader>
               <CardContent>
-                <div width="100%" height={300}>
-                  <div data={modelUsage}>
-                    <div strokeDasharray="3 3" />
-                    <div dataKey="_id" />
-                    <div tickFormatter={(value) => `$${value}`} />
-                    <div formatter={(value) => [formatCurrency(value as number), 'Cost']} />
-                    <div dataKey="totalCost" fill="#8884d8" />
+                <div className="h-64 flex items-center justify-center bg-gray-50 rounded-lg">
+                  <div className="text-center">
+                    <DollarSign className="h-8 w-8 mx-auto mb-2 text-gray-400" />
+                    <p className="text-sm text-gray-500">Cost analytics would be displayed here</p>
+                    <p className="text-xs text-gray-400 mt-1">Cost data available</p>
                   </div>
                 </div>
               </CardContent>
@@ -425,16 +411,11 @@ const AdminDashboard: React.FC = () => {
               <CardTitle>Budget Overview</CardTitle>
             </CardHeader>
             <CardContent>
-              <div width="100%" height={400}>
-                <div data={budgetSummary}>
-                  <div strokeDasharray="3 3" />
-                  <div dataKey="_id" />
-                  <div tickFormatter={(value) => `$${value}`} />
-                  <div formatter={(value) => [formatCurrency(value as number)]} />
-                  <div />
-                  <div dataKey="totalAllocated" fill="#8884d8" name="Allocated" />
-                  <div dataKey="totalSpent" fill="#82ca9d" name="Spent" />
-                  <div dataKey="totalRemaining" fill="#ffc658" name="Remaining" />
+              <div className="h-64 flex items-center justify-center bg-gray-50 rounded-lg">
+                <div className="text-center">
+                  <DollarSign className="h-8 w-8 mx-auto mb-2 text-gray-400" />
+                  <p className="text-sm text-gray-500">Budget overview chart would be displayed here</p>
+                  <p className="text-xs text-gray-400 mt-1">Budget data available</p>
                 </div>
               </div>
             </CardContent>

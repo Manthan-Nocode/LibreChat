@@ -2,14 +2,17 @@ import { useState, useEffect } from 'react';
 // Using Extension Labs' standard HTML elements with CSS classes
 import { cn } from '~/utils';
 import { useAuthContext } from '~/hooks';
-import { 
-  Users, 
-  DollarSign, 
-  Activity, 
+import {
+  Users,
+  DollarSign,
+  Activity,
   TrendingUp,
   AlertTriangle,
   Zap
 } from 'lucide-react';
+import { Button } from '~/components/ui/button';
+import { Card, CardHeader, CardTitle, CardContent } from '~/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select';
 
 interface OverviewData {
   totalUsers: number;

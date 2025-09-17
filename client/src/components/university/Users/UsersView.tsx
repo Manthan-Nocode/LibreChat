@@ -7,6 +7,10 @@ import { useUniversityAPI } from '~/hooks/useUniversityAuth';
 import { useToastContext } from '@librechat/client';
 import UserEditModal from './UserEditModal';
 import { X } from 'lucide-react';
+import { Button } from '~/components/ui/button';
+import { Input } from '~/components/ui/input';
+import { Card, CardHeader, CardTitle, CardContent } from '~/components/ui/card';
+import { Badge } from '~/components/ui/badge';
 
 interface User {
   _id: string;
@@ -129,12 +133,12 @@ export default function UsersView() {
   const filteredUsers = users.filter(user => {
     const term = searchTerm.toLowerCase();
     return (
-      user.name.toLowerCase().includes(term) ||
-      user.email.toLowerCase().includes(term) ||
-      user.department.toLowerCase().includes(term) ||
-      user.role.toLowerCase().includes(term) ||
-      user.email.split('@')[1]?.toLowerCase().includes(term) ||
-      (term.startsWith('@') && user.email.toLowerCase().includes(term.slice(1)))
+      (user.name?.toLowerCase().includes(term) ?? false) ||
+      (user.email?.toLowerCase().includes(term) ?? false) ||
+      (user.department?.toLowerCase().includes(term) ?? false) ||
+      (user.role?.toLowerCase().includes(term) ?? false) ||
+      (user.email?.split('@')[1]?.toLowerCase().includes(term) ?? false) ||
+      ((term.startsWith('@') && user.email?.toLowerCase().includes(term.slice(1))) ?? false)
     );
   });
 
@@ -192,7 +196,8 @@ export default function UsersView() {
         return;
       }
 
-      const response = await fetch('/api/university/admin/users/export', {
+      // Enhanced export with format parameter for Excel
+      const response = await fetch('/api/university/admin/users/export?format=excel&section=university', {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -203,17 +208,31 @@ export default function UsersView() {
         throw new Error('Failed to export user data');
       }
 
+      // Get filename from response headers or generate default
+      const contentDisposition = response.headers.get('Content-Disposition');
+      let filename = `University_Users_Export_${new Date().toISOString().split('T')[0]}.xlsx`;
+
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename="?(.+?)"?$/);
+        if (filenameMatch && filenameMatch[1]) {
+          filename = filenameMatch[1];
+        }
+      }
+
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `users-export-${new Date().toISOString().split('T')[0]}.csv`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
-      
-      showToast({ message: 'User data exported successfully', status: 'success' });
+
+      showToast({
+        message: `User data exported successfully as Excel file: ${filename}`,
+        status: 'success'
+      });
     } catch (error) {
       showToast({ message: `Export failed: ${error.message}`, status: 'error' });
     }
