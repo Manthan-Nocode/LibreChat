@@ -209,7 +209,7 @@ const getTOTPSecret = async (storedSecret) => {
  */
 const generate2FATempToken = (userId) => {
   const { sign } = require('jsonwebtoken');
-  return sign({ userId, twoFAPending: true }, process.env.JWT_SECRET, { expiresIn: '5m' });
+  return sign({ id: userId, twoFAPending: true }, process.env.JWT_SECRET, { expiresIn: '5m' });
 };
 
 module.exports = {

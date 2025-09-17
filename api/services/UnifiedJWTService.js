@@ -88,13 +88,12 @@ class UnifiedJWTService {
       // Build comprehensive token payload
       const payload = {
         // Standard JWT claims
-        sub: user._id.toString(),
         iat: Math.floor(Date.now() / 1000),
         iss: this.config.issuer,
         aud: this.config.audience,
-        
+
         // User identity
-        userId: user._id.toString(),
+        id: user._id.toString(),
         email: user.email,
         username: user.username || user.email.split('@')[0],
         
@@ -142,7 +141,7 @@ class UnifiedJWTService {
 
       // Audit log
       this.auditLog.log('TOKEN_GENERATED', {
-        userId: user._id.toString(),
+        id: user._id.toString(),
         tokenType,
         sessionId: payload.sessionId,
         role: user.role
@@ -157,7 +156,7 @@ class UnifiedJWTService {
     } catch (error) {
       this.auditLog.log('TOKEN_GENERATION_FAILED', {
         error: error.message,
-        userId: user?._id?.toString()
+        id: user?._id?.toString()
       });
       throw error;
     }
