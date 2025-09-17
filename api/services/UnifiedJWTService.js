@@ -17,11 +17,10 @@ class UnifiedJWTService {
       tokenVersion: '2.0'
     };
 
-    // Secrets Management
+    // Secrets Management - CONSOLIDATED: Use JWT_SECRET for all access tokens
     this.secrets = {
       access: this.getOrCreateSecret('JWT_SECRET'),
       refresh: this.getOrCreateSecret('JWT_REFRESH_SECRET'),
-      admin: this.getOrCreateSecret('JWT_ADMIN_SECRET', this.secrets?.access),
       previous: process.env.JWT_SECRET_PREVIOUS
     };
 
@@ -128,10 +127,8 @@ class UnifiedJWTService {
           expiry = this.config.accessTokenExpiry;
       }
 
-      // Select appropriate secret
-      const secret = tokenType === this.TokenTypes.ADMIN ? 
-        this.secrets.admin : 
-        (tokenType === this.TokenTypes.REFRESH ? this.secrets.refresh : this.secrets.access);
+      // Select appropriate secret - CONSOLIDATED: Use access secret for admin tokens
+      const secret = tokenType === this.TokenTypes.REFRESH ? this.secrets.refresh : this.secrets.access;
 
       // Generate token
       const token = jwt.sign(payload, secret, {
@@ -320,12 +317,10 @@ class UnifiedJWTService {
     }
 
     switch (unverified.tokenType) {
-      case this.TokenTypes.ADMIN:
-        return this.secrets.admin;
       case this.TokenTypes.REFRESH:
         return this.secrets.refresh;
       default:
-        return this.secrets.access;
+        return this.secrets.access; // CONSOLIDATED: Use access secret for admin tokens
     }
   }
 
