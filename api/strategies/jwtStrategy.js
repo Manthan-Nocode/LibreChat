@@ -9,7 +9,7 @@ const jwtLogin = () =>
     {
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       secretOrKey: process.env.JWT_SECRET,
-      algorithms: ['HS512'],
+      algorithms: ['HS256'],
     },
     async (payload, done) => {
       try {
