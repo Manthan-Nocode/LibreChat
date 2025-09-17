@@ -509,7 +509,7 @@ const resendVerificationEmail = async (req) => {
 const generateShortLivedToken = (userId, expireIn = '5m') => {
   return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
     expiresIn: expireIn,
-    algorithm: 'HS256',
+    algorithm: 'HS512',
   });
 };
 
