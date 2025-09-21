@@ -9,7 +9,7 @@
 
 export const MVP_CONFIG = {
   // Master MVP switch - set to false to enable all features
-  MVP_MODE: true,
+  MVP_MODE: false,
   
   // Individual feature flags (only used when MVP_MODE is true)
   features: {
@@ -18,6 +18,7 @@ export const MVP_CONFIG = {
     userManagement: true,
     budgetControl: true, 
     compliance: true,
+    financial: true, // Financial Management - subscription and billing
     
     // Future Release Features (hidden in MVP)
     analytics: false,
@@ -33,7 +34,7 @@ export const MVP_CONFIG = {
   // Development mode overrides
   development: {
     // Set to true to show all features in development
-    showAllFeatures: false,
+    showAllFeatures: true,
     // Set to true to show feature flags in UI
     showFeatureFlags: true,
   }

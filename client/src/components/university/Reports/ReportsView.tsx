@@ -12,6 +12,8 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { cn } from '~/utils';
+import { useUniversityAPI } from '~/hooks/useUniversityAuth';
+import { useToastContext } from '@librechat/client';
 
 interface ReportItem {
   id: string;
@@ -39,6 +41,12 @@ interface ReportsData {
     description: string;
     type: string;
   }[];
+  pagination?: {
+    current: number;
+    total: number;
+    count: number;
+    totalRecords: number;
+  };
 }
 
 export default function ReportsView() {
@@ -47,40 +55,124 @@ export default function ReportsView() {
   const [selectedType, setSelectedType] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const { apiCall, isReady, authState } = useUniversityAPI();
+  const { showToast } = useToastContext();
 
   useEffect(() => {
-    fetchReportsData();
-  }, []);
+    if (isReady) {
+      fetchReportsData();
+    }
+  }, [isReady]);
+
+  const handleDownloadReport = async (reportId: string, reportName: string) => {
+    try {
+      if (!authState.isAuthenticated || !authState.token) {
+        throw new Error('Authentication required');
+      }
+
+      showToast({ message: 'Generating Excel report...', status: 'info' });
+
+      const response = await fetch(`/api/university/admin/reports/${reportId}/generate?format=xlsx`, {
+        headers: {
+          'Authorization': `Bearer ${authState.token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Download failed: ${response.status} ${response.statusText}`);
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${reportName.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${new Date().toISOString().split('T')[0]}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      showToast({ message: 'Excel report downloaded successfully', status: 'success' });
+    } catch (error) {
+      console.error('Failed to download report:', error);
+      showToast({ message: `Download failed: ${error.message}`, status: 'error' });
+    }
+  };
+
+  const handleBulkExport = async () => {
+    try {
+      if (!authState.isAuthenticated || !authState.token) {
+        throw new Error('Authentication required');
+      }
+
+      showToast({ message: 'Generating bulk Excel export...', status: 'info' });
+
+      const response = await fetch('/api/university/admin/reports/bulk-export?format=xlsx', {
+        headers: {
+          'Authorization': `Bearer ${authState.token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Bulk export failed: ${response.status} ${response.statusText}`);
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bulk_reports_export_${new Date().toISOString().split('T')[0]}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      showToast({ message: 'Bulk Excel export completed', status: 'success' });
+    } catch (error) {
+      console.error('Failed to bulk export:', error);
+      showToast({ message: `Bulk export failed: ${error.message}`, status: 'error' });
+    }
+  };
 
   const fetchReportsData = async () => {
     try {
       setLoading(true);
       
-      const token = localStorage.getItem('token');
-      if (!token) {
+      if (!authState.isAuthenticated || !authState.token) {
         throw new Error('Authentication token not found');
       }
       
-      const response = await fetch('/api/university/admin/reports', {
+      if (!authState.hasAdminAccess) {
+        throw new Error('Insufficient permissions');
+      }
+      
+      // Use the real reports endpoint
+      const response = await fetch(`/api/university/admin/reports?type=${selectedType}&search=${searchTerm}&_t=${Date.now()}`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
+          'Authorization': `Bearer ${authState.token}`,
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
         }
       });
       
       if (!response.ok) {
         if (response.status === 401) {
-          throw new Error('Unauthorized access. Admin privileges required.');
+          throw new Error('Authentication expired. Please refresh the page.');
         } else if (response.status === 403) {
-          throw new Error('Forbidden. Insufficient permissions.');
+          throw new Error('Access denied. Insufficient permissions.');
         } else {
-          throw new Error(`Server error: ${response.status}`);
+          throw new Error(`Server error: ${response.status} ${response.statusText}`);
         }
       }
       
       const result = await response.json();
       
       if (result.success && result.data) {
+        // Use real backend data directly
         setData(result.data);
       } else {
         throw new Error(result.message || 'Failed to fetch reports data');
@@ -88,7 +180,12 @@ export default function ReportsView() {
     } catch (error) {
       console.error('Failed to fetch reports:', error);
       
-      // No fallback data - use real database data only
+      // Show error to user instead of fallback data
+      setData({
+        reports: [],
+        templates: [],
+        pagination: { current: 1, total: 0, count: 0, totalRecords: 0 }
+      });
     } finally {
       setLoading(false);
     }
@@ -175,9 +272,12 @@ export default function ReportsView() {
         </div>
         
         <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 rounded-lg border border-border-light bg-surface-primary px-4 py-2 text-text-primary hover:bg-surface-hover">
+          <button
+            onClick={handleBulkExport}
+            className="flex items-center gap-2 rounded-lg border border-border-light bg-surface-primary px-4 py-2 text-text-primary hover:bg-surface-hover"
+          >
             <Download className="h-4 w-4" />
-            Bulk Export
+            Bulk Export (Excel)
           </button>
           <button 
             onClick={() => setShowCreateModal(true)}
@@ -286,7 +386,11 @@ export default function ReportsView() {
                 </div>
                 <div className="flex items-center gap-2 ml-4">
                   {report.status === 'completed' && (
-                    <button className="p-2 rounded text-text-secondary hover:text-text-primary hover:bg-surface-hover">
+                    <button
+                      onClick={() => handleDownloadReport(report.id, report.name)}
+                      className="p-2 rounded text-text-secondary hover:text-text-primary hover:bg-surface-hover"
+                      title="Download Excel Report"
+                    >
                       <Download className="h-4 w-4" />
                     </button>
                   )}

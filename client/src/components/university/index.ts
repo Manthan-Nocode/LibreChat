@@ -4,7 +4,9 @@ export { default as OverviewView } from './Overview/OverviewView';
 export { default as UsersView } from './Users/UsersView';
 export { default as AnalyticsView } from './Analytics/AnalyticsView';
 export { default as BudgetsView } from './Budgets/BudgetsView';
+export { default as SubscriptionView } from './Subscription/SubscriptionView';
 export { default as ReportsView } from './Reports/ReportsView';
+export { default as ReportsViewReal } from './Reports/ReportsViewReal';
 export { default as ComplianceView } from './Compliance/ComplianceView';
 export { default as SettingsView } from './Settings/SettingsView';
 

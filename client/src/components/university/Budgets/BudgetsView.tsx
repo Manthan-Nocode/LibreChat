@@ -138,7 +138,7 @@ export default function BudgetsView() {
         return;
       }
 
-      const response = await fetch('/api/university/budget/export', {
+      const response = await fetch('/api/university/budget/export?format=xlsx', {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -153,13 +153,13 @@ export default function BudgetsView() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `budget-export-${new Date().toISOString().split('T')[0]}.csv`;
+      a.download = `budget-export-${new Date().toISOString().split('T')[0]}.xlsx`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
-      
-      showToast({ message: 'Budget data exported successfully', status: 'success' });
+
+      showToast({ message: 'Budget data exported to Excel successfully', status: 'success' });
     } catch (error) {
       showToast({ message: `Export failed: ${error.message}`, status: 'error' });
     }

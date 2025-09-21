@@ -1,6 +1,13 @@
 const UniversityUsage = require('./UniversityUsage');
 const UniversityQuota = require('./UniversityQuota');
 const UniversityBudget = require('./UniversityBudget');
+const University = require('./University');
+const Department = require('./Department');
+const UniversityReport = require('./UniversityReport');
+const UniversityAudit = require('./UniversityAudit');
+const UniversityViolation = require('./UniversityViolation');
+const UniversityPolicy = require('./UniversityPolicy');
+const UniversitySettings = require('./UniversitySettings');
 
 // Model pricing configuration (per 1M tokens)
 const MODEL_PRICING = {
@@ -225,6 +232,13 @@ module.exports = {
   UniversityUsage,
   UniversityQuota,
   UniversityBudget,
+  University,
+  Department,
+  UniversityReport,
+  UniversityAudit,
+  UniversityViolation,
+  UniversityPolicy,
+  UniversitySettings,
   MODEL_PRICING,
   ROLE_MAPPINGS,
   UniversityHelpers

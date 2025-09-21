@@ -120,6 +120,7 @@
     "prettier": "^3.5.0",
     "prettier-eslint": "^16.3.0",
     "prettier-plugin-tailwindcss": "^0.6.11",
+    "shadcn": "^3.3.1",
     "typescript-eslint": "^8.24.0"
   },
   "overrides": {
@@ -152,5 +153,10 @@
       "admin/",
       "packages/"
     ]
+  },
+  "dependencies": {
+    "csv-writer": "^1.6.0",
+    "exceljs": "^4.4.0",
+    "helmet": "^8.1.0"
   }
 }

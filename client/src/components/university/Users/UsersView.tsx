@@ -129,12 +129,12 @@ export default function UsersView() {
   const filteredUsers = users.filter(user => {
     const term = searchTerm.toLowerCase();
     return (
-      user.name.toLowerCase().includes(term) ||
-      user.email.toLowerCase().includes(term) ||
-      user.department.toLowerCase().includes(term) ||
-      user.role.toLowerCase().includes(term) ||
-      user.email.split('@')[1]?.toLowerCase().includes(term) ||
-      (term.startsWith('@') && user.email.toLowerCase().includes(term.slice(1)))
+      (user.name || '').toLowerCase().includes(term) ||
+      (user.email || '').toLowerCase().includes(term) ||
+      (user.department || '').toLowerCase().includes(term) ||
+      (user.role || '').toLowerCase().includes(term) ||
+      (user.email || '').split('@')[1]?.toLowerCase().includes(term) ||
+      (term.startsWith('@') && (user.email || '').toLowerCase().includes(term.slice(1)))
     );
   });
 
@@ -192,7 +192,7 @@ export default function UsersView() {
         return;
       }
 
-      const response = await fetch('/api/university/admin/users/export', {
+      const response = await fetch('/api/university/admin/users/export?format=xlsx', {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -207,13 +207,13 @@ export default function UsersView() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `users-export-${new Date().toISOString().split('T')[0]}.csv`;
+      a.download = `users-export-${new Date().toISOString().split('T')[0]}.xlsx`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
-      
-      showToast({ message: 'User data exported successfully', status: 'success' });
+
+      showToast({ message: 'User data exported to Excel successfully', status: 'success' });
     } catch (error) {
       showToast({ message: `Export failed: ${error.message}`, status: 'error' });
     }
@@ -399,7 +399,7 @@ export default function UsersView() {
         <div className="bg-surface-primary border border-border-light rounded-lg">
           <div className="p-4">
             <div className="text-2xl font-bold text-text-primary">
-              {formatNumber(users.filter(u => u.status === 'active').length)}
+              {formatNumber(users.filter(u => (u.status || '') === 'active').length)}
             </div>
             <p className="text-sm text-text-secondary">Active Users</p>
           </div>
@@ -407,7 +407,7 @@ export default function UsersView() {
         <div className="bg-surface-primary border border-border-light rounded-lg">
           <div className="p-4">
             <div className="text-2xl font-bold text-text-primary">
-              {formatNumber(users.filter(u => u.role === 'faculty').length)}
+              {formatNumber(users.filter(u => (u.role || '') === 'faculty').length)}
             </div>
             <p className="text-sm text-text-secondary">Faculty</p>
           </div>
@@ -415,7 +415,7 @@ export default function UsersView() {
         <div className="bg-surface-primary border border-border-light rounded-lg">
           <div className="p-4">
             <div className="text-2xl font-bold text-text-primary">
-              {formatNumber(users.filter(u => u.role === 'student').length)}
+              {formatNumber(users.filter(u => (u.role || '') === 'student').length)}
             </div>
             <p className="text-sm text-text-secondary">Students</p>
           </div>
@@ -444,8 +444,9 @@ export default function UsersView() {
               </thead>
               <tbody>
                 {filteredUsers.map((user) => {
-                  const usagePercent = user.quota.monthlyBudget > 0 ? 
-                    (user.quota.currentSpent / user.quota.monthlyBudget) * 100 : 0;
+                  const quota = user.quota || {};
+                  const usagePercent = (quota.monthlyBudget || 0) > 0 ? 
+                    ((quota.currentSpent || 0) / (quota.monthlyBudget || 0)) * 100 : 0;
                   const isOverBudget = usagePercent > 100;
                   const isNearLimit = usagePercent > 80;
 
@@ -453,28 +454,28 @@ export default function UsersView() {
                     <tr key={user._id} className="border-b border-border-light/50 hover:bg-surface-hover">
                       <td className="py-3 px-4">
                         <div>
-                          <div className="font-medium text-text-primary">{user.name}</div>
-                          <div className="text-sm text-text-secondary">{user.email}</div>
+                          <div className="font-medium text-text-primary">{user.name || 'N/A'}</div>
+                          <div className="text-sm text-text-secondary">{user.email || 'N/A'}</div>
                         </div>
                       </td>
                       <td className="py-3 px-4">
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getRoleBadgeColor(user.role)}`}>
-                          {user.role}
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getRoleBadgeColor(user.role || 'user')}`}>
+                          {user.role || 'user'}
                         </span>
                       </td>
                       <td className="py-3 px-4">
-                        <div className="text-sm text-text-primary">{user.department}</div>
+                        <div className="text-sm text-text-primary">{user.department || 'Unassigned'}</div>
                       </td>
                       <td className="py-3 px-4">
                         <div className="text-sm">
-                          <div className="text-text-primary">{formatNumber(user.stats.totalRequests)} requests</div>
-                          <div className="text-text-secondary">{formatNumber(user.quota.tokensUsed)} tokens</div>
+                          <div className="text-text-primary">{formatNumber((user.stats || {}).totalRequests || 0)} requests</div>
+                          <div className="text-text-secondary">{formatNumber((quota.tokensUsed || 0))} tokens</div>
                         </div>
                       </td>
                       <td className="py-3 px-4">
                         <div className="text-sm">
                           <div className={`font-medium ${isOverBudget ? 'text-red-600' : isNearLimit ? 'text-yellow-600' : 'text-text-primary'}`}>
-                            {formatCurrency(user.quota.currentSpent)} / {formatCurrency(user.quota.monthlyBudget)}
+                            {formatCurrency(quota.currentSpent || 0)} / {formatCurrency(quota.monthlyBudget || 0)}
                           </div>
                           <div className="w-16 bg-gray-200 rounded-full h-1 mt-1">
                             <div 
@@ -542,20 +543,20 @@ export default function UsersView() {
                 <div className="space-y-4">
                   <h4 className="font-medium text-text-primary">Basic Information</h4>
                   <div className="space-y-2">
-                    <div><span className="text-text-secondary">Name:</span> <span className="text-text-primary">{viewingUser.name}</span></div>
-                    <div><span className="text-text-secondary">Email:</span> <span className="text-text-primary">{viewingUser.email}</span></div>
-                    <div><span className="text-text-secondary">Role:</span> <span className={`px-2 py-1 rounded text-xs ${getRoleBadgeColor(viewingUser.role)}`}>{viewingUser.role}</span></div>
-                    <div><span className="text-text-secondary">Department:</span> <span className="text-text-primary">{viewingUser.department}</span></div>
-                    <div><span className="text-text-secondary">Status:</span> <span className="text-text-primary">{viewingUser.status}</span></div>
+                    <div><span className="text-text-secondary">Name:</span> <span className="text-text-primary">{viewingUser?.name || 'N/A'}</span></div>
+                    <div><span className="text-text-secondary">Email:</span> <span className="text-text-primary">{viewingUser?.email || 'N/A'}</span></div>
+                    <div><span className="text-text-secondary">Role:</span> <span className={`px-2 py-1 rounded text-xs ${getRoleBadgeColor(viewingUser?.role || 'user')}`}>{viewingUser?.role || 'user'}</span></div>
+                    <div><span className="text-text-secondary">Department:</span> <span className="text-text-primary">{viewingUser?.department || 'Unassigned'}</span></div>
+                    <div><span className="text-text-secondary">Status:</span> <span className="text-text-primary">{viewingUser?.status || 'active'}</span></div>
                   </div>
                 </div>
                 <div className="space-y-4">
                   <h4 className="font-medium text-text-primary">Usage Statistics</h4>
                   <div className="space-y-2">
-                    <div><span className="text-text-secondary">Total Requests:</span> <span className="text-text-primary">{formatNumber(viewingUser.stats.totalRequests)}</span></div>
-                    <div><span className="text-text-secondary">Total Cost:</span> <span className="text-text-primary">{formatCurrency(viewingUser.stats.totalCost)}</span></div>
-                    <div><span className="text-text-secondary">Tokens Used:</span> <span className="text-text-primary">{formatNumber(viewingUser.quota.tokensUsed)}</span></div>
-                    <div><span className="text-text-secondary">Last Active:</span> <span className="text-text-primary">{new Date(viewingUser.stats.lastActive).toLocaleDateString()}</span></div>
+                    <div><span className="text-text-secondary">Total Requests:</span> <span className="text-text-primary">{formatNumber((viewingUser?.stats || {}).totalRequests || 0)}</span></div>
+                    <div><span className="text-text-secondary">Total Cost:</span> <span className="text-text-primary">{formatCurrency((viewingUser?.stats || {}).totalCost || 0)}</span></div>
+                    <div><span className="text-text-secondary">Tokens Used:</span> <span className="text-text-primary">{formatNumber((viewingUser?.quota || {}).tokensUsed || 0)}</span></div>
+                    <div><span className="text-text-secondary">Last Active:</span> <span className="text-text-primary">{(viewingUser?.stats || {}).lastActive ? new Date((viewingUser.stats || {}).lastActive).toLocaleDateString() : 'N/A'}</span></div>
                   </div>
                 </div>
               </div>
@@ -563,11 +564,11 @@ export default function UsersView() {
                 <h4 className="font-medium text-text-primary">Quota Information</h4>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="bg-surface-hover rounded-lg p-4">
-                    <div className="text-lg font-semibold text-text-primary">{formatCurrency(viewingUser.quota.monthlyBudget)}</div>
+                    <div className="text-lg font-semibold text-text-primary">{formatCurrency((viewingUser?.quota || {}).monthlyBudget || 0)}</div>
                     <div className="text-xs text-text-secondary">Monthly Budget</div>
                   </div>
                   <div className="bg-surface-hover rounded-lg p-4">
-                    <div className="text-lg font-semibold text-text-primary">{formatNumber(viewingUser.quota.dailyTokenLimit)}</div>
+                    <div className="text-lg font-semibold text-text-primary">{formatNumber((viewingUser?.quota || {}).dailyTokenLimit || 0)}</div>
                     <div className="text-xs text-text-secondary">Daily Token Limit</div>
                   </div>
                 </div>

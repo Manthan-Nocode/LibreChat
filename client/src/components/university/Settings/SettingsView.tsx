@@ -1,19 +1,7 @@
-import { useState, useEffect } from 'react';
-import { 
-  Settings, 
-  Save, 
-  RefreshCw, 
-  Mail, 
-  Shield, 
-  DollarSign, 
-  Users, 
-  Globe, 
-  Bell,
-  Database,
-  Key,
-  AlertCircle,
-  CheckCircle
-} from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Save, RefreshCw, Settings, Shield, Database, Mail, Bell, Globe, Palette, Code, DollarSign, Users, AlertCircle, CheckCircle } from 'lucide-react';
+import { useToastContext } from '@librechat/client';
+import { useUniversityAPI } from '~/hooks/useUniversityAuth';
 import { cn } from '~/utils';
 
 interface SettingsData {
@@ -72,48 +60,73 @@ export default function SettingsView() {
   const [saving, setSaving] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('general');
   const [hasChanges, setHasChanges] = useState(false);
+  const { apiCall, isReady, authState } = useUniversityAPI();
 
   useEffect(() => {
-    fetchSettings();
-  }, []);
+    if (isReady) {
+      fetchSettings();
+    }
+  }, [isReady]);
 
   const fetchSettings = async () => {
     try {
       setLoading(true);
       
-      const token = localStorage.getItem('token');
-      if (!token) {
+      if (!authState.isAuthenticated || !authState.token) {
         throw new Error('Authentication token not found');
       }
       
-      const response = await fetch('/api/university/admin/settings', {
+      if (!authState.hasAdminAccess) {
+        throw new Error('Insufficient permissions');
+      }
+      
+      // Use the real settings endpoint
+      const response = await fetch(`/api/university/admin/settings?_t=${Date.now()}`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
+          'Authorization': `Bearer ${authState.token}`,
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
         }
       });
       
       if (!response.ok) {
         if (response.status === 401) {
-          throw new Error('Unauthorized access. Admin privileges required.');
+          throw new Error('Authentication expired. Please refresh the page.');
         } else if (response.status === 403) {
-          throw new Error('Forbidden. Insufficient permissions.');
+          throw new Error('Access denied. Insufficient permissions.');
         } else {
-          throw new Error(`Server error: ${response.status}`);
+          throw new Error(`Server error: ${response.status} ${response.statusText}`);
         }
       }
       
       const result = await response.json();
       
       if (result.success && result.data) {
+        // Use real backend settings data directly - no mock data
         setData(result.data);
       } else {
-        throw new Error(result.message || 'Failed to fetch settings data');
+        throw new Error(result.message || 'Failed to fetch settings');
       }
     } catch (error) {
       console.error('Failed to fetch settings:', error);
       
-      // No fallback data - use real database data only
+      // Set empty settings structure instead of mock data
+      setData({
+        general: { organizationName: '', domain: '', timezone: '', language: '', sessionTimeout: 0 },
+        budget: { defaultMonthlyLimit: 0, defaultDailyLimit: 0, alertThreshold: 0, autoRenewal: false, costPerToken: 0 },
+        access: { 
+          allowRegistration: false, 
+          requireApproval: false, 
+          defaultRole: '', 
+          maxUsersPerDepartment: 0,
+          passwordPolicy: { minLength: 0, requireSpecialChar: false, requireNumbers: false, expiryDays: 0 }
+        },
+        notifications: { emailAlerts: false, budgetAlerts: false, securityAlerts: false, usageReports: false, reportFrequency: '', adminEmails: [] },
+        api: { rateLimit: 0, maxTokensPerRequest: 0, enableAPIKeys: false, logRetentionDays: 0 },
+        security: { enableTwoFactor: false, sessionExpiry: 0, maxLoginAttempts: 0, ipWhitelist: [], auditLogLevel: '' }
+      });
     } finally {
       setLoading(false);
     }
@@ -122,27 +135,30 @@ export default function SettingsView() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const token = localStorage.getItem('token');
-      if (!token) {
+      if (!authState.isAuthenticated || !authState.token) {
         throw new Error('Authentication token not found');
       }
       
+      if (!authState.hasAdminAccess) {
+        throw new Error('Insufficient permissions');
+      }
+      
       const response = await fetch('/api/university/admin/settings', {
-        method: 'POST',
+        method: 'PUT',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${authState.token}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify(data)
+        body: JSON.stringify({ settings: data })
       });
       
       if (!response.ok) {
         if (response.status === 401) {
-          throw new Error('Unauthorized access. Admin privileges required.');
+          throw new Error('Authentication expired. Please refresh the page.');
         } else if (response.status === 403) {
-          throw new Error('Forbidden. Insufficient permissions.');
+          throw new Error('Access denied. Insufficient permissions.');
         } else {
-          throw new Error(`Server error: ${response.status}`);
+          throw new Error(`Server error: ${response.status} ${response.statusText}`);
         }
       }
       

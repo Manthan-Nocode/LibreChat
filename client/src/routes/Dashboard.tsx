@@ -11,6 +11,7 @@ import {
   UsersView, 
   AnalyticsView, 
   BudgetsView, 
+  SubscriptionView,
   ReportsView, 
   ComplianceView, 
   SettingsView 
@@ -79,6 +80,10 @@ const dashboardRoutes = {
         {
           path: 'budgets',
           element: <BudgetsView />,
+        },
+        {
+          path: 'subscription',
+          element: isFeatureEnabled('financial') ? <SubscriptionView /> : <MVPAccessDenied featureName="financial" />,
         },
         {
           path: 'reports',

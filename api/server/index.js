@@ -138,7 +138,7 @@ const startServer = async () => {
     res.send(updatedIndexHtml);
   });
 
-  app.listen(port, host, () => {
+  const server = app.listen(port, host, () => {
     if (host === '0.0.0.0') {
       logger.info(
         `Server listening on all interfaces at port ${port}. Use http://localhost:${port} to access it`,
@@ -149,6 +149,15 @@ const startServer = async () => {
 
     initializeMCPs(app).then(() => checkMigrations());
   });
+
+  // Initialize University WebSocket server
+  try {
+    const UniversityWebSocketServer = require('./services/UniversityWebSocket');
+    const wsServer = new UniversityWebSocketServer(server);
+    logger.info('University WebSocket server initialized');
+  } catch (error) {
+    logger.warn('Failed to initialize University WebSocket server:', error.message);
+  }
 };
 
 startServer();

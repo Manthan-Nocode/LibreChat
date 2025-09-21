@@ -8,7 +8,8 @@ import {
   FileText,
   TrendingUp,
   Shield,
-  Database
+  Database,
+  CreditCard
 } from 'lucide-react';
 import { cn } from '~/utils';
 import { MVP_CONFIG, isFeatureEnabled } from '~/config/mvp';
@@ -46,6 +47,13 @@ const menuItems = [
     icon: DollarSign,
     path: '/d/university/budgets',
     feature: 'budgetControl' as const
+  },
+  {
+    id: 'subscription',
+    label: 'Financial Management',
+    icon: CreditCard,
+    path: '/d/university/subscription',
+    feature: 'financial' as const
   },
   {
     id: 'reports',

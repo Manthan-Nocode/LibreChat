@@ -78,36 +78,79 @@ export default function ComplianceView() {
         return;
       }
 
-      showToast({ message: 'Exporting audit logs...', status: 'info' });
-      
-      // Mock export functionality
-      const csvData = data?.auditLogs.map(log => 
-        `"${log.timestamp}","${log.user}","${log.action}","${log.resource}","${log.result}","${log.ipAddress}"`
-      ).join('\n');
-      
-      const csvContent = 'Timestamp,User,Action,Resource,Result,IP Address\n' + csvData;
-      const blob = new Blob([csvContent], { type: 'text/csv' });
+      showToast({ message: 'Exporting audit logs to Excel...', status: 'info' });
+
+      // Call real export API endpoint
+      const response = await fetch('/api/university/admin/compliance/export?format=xlsx', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Export failed: ${response.status} ${response.statusText}`);
+      }
+
+      // Download the Excel file
+      const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `audit-logs-${new Date().toISOString().split('T')[0]}.csv`;
+      a.download = `audit-logs-${new Date().toISOString().split('T')[0]}.xlsx`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
-      
-      showToast({ message: 'Audit logs exported successfully', status: 'success' });
+
+      showToast({ message: 'Audit logs exported to Excel successfully', status: 'success' });
     } catch (error) {
       showToast({ message: `Export failed: ${error.message}`, status: 'error' });
     }
   };
 
-  const handleGenerateReport = () => {
-    showToast({ message: 'Generating compliance report...', status: 'info' });
-    // Mock report generation
-    setTimeout(() => {
-      showToast({ message: 'Compliance report generated successfully', status: 'success' });
-    }, 2000);
+  const handleGenerateReport = async () => {
+    try {
+      if (!token) {
+        showToast({ message: 'Authentication required', status: 'error' });
+        return;
+      }
+
+      showToast({ message: 'Generating compliance Excel report...', status: 'info' });
+
+      // Call real report generation API
+      const response = await fetch('/api/university/admin/compliance/report?format=xlsx', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          reportType: 'summary',
+          includeDetails: true,
+          startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(), // Last 30 days
+          endDate: new Date().toISOString()
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Report generation failed: ${response.status} ${response.statusText}`);
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `compliance-report-${new Date().toISOString().split('T')[0]}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      showToast({ message: 'Compliance Excel report generated successfully', status: 'success' });
+    } catch (error) {
+      showToast({ message: `Report generation failed: ${error.message}`, status: 'error' });
+    }
   };
 
   const handleViewAuditLog = (log: AuditLog) => {
@@ -245,12 +288,12 @@ export default function ComplianceView() {
         </div>
         
         <div className="flex items-center gap-3">
-          <button 
+          <button
             onClick={handleExportLogs}
             className="flex items-center gap-2 rounded-lg border border-border-light bg-surface-primary px-4 py-2 text-text-primary hover:bg-surface-hover"
           >
             <Download className="h-4 w-4" />
-            Export Logs
+            Export Logs (Excel)
           </button>
           <button 
             onClick={handleGenerateReport}
