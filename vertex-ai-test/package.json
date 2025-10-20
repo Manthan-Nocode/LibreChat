@@ -1,0 +1,28 @@
+{
+  "name": "uniai-rag-mvp",
+  "version": "1.0.0",
+  "description": "UNIAI RAG MVP - Google Vertex AI + Supabase integration",
+  "main": "rag-service.js",
+  "scripts": {
+    "start": "node rag-service.js",
+    "dev": "nodemon rag-service.js",
+    "test": "node test-rest-api.js",
+    "test-rag": "node test-rag-service.js"
+  },
+  "dependencies": {
+    "@google-cloud/vertexai": "^1.8.0",
+    "@langchain/textsplitters": "^0.1.0",
+    "@supabase/supabase-js": "^2.39.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
+    "langchain": "^0.3.36",
+    "multer": "^2.0.2",
+    "pdf-parse": "^1.1.1",
+    "voyageai": "^0.0.8"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}

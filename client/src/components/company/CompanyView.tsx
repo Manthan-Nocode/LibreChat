@@ -1,0 +1,95 @@
+﻿import { useMemo, useEffect, useState } from 'react';
+import { Outlet, useParams, useNavigate } from 'react-router-dom';
+import { PermissionTypes, Permissions, SystemRoles } from 'librechat-data-provider';
+import DashBreadcrumb from '~/routes/Layouts/DashBreadcrumb';
+import CompanySidePanel from './CompanySidePanel';
+import ExtensionLabsDebugPanel from './CompanyDebugPanel';
+import { useHasAccess, useAuthContext } from '~/hooks';
+import { cn } from '~/utils';
+
+export default function CompanyView() {
+  const params = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuthContext();
+  const isDetailView = useMemo(() => !!(params.section || params['*']), [params]);
+  const [showDebugPanel, setShowDebugPanel] = useState(false);
+  
+  // Check if user has admin or super admin privileges
+  // Using SystemRoles enum for consistency with backend
+  const isAdmin = user?.role === SystemRoles.SUPER_ADMIN ||
+                  user?.role === SystemRoles.ADMIN ||
+                  user?.role === SystemRoles.FACULTY;
+
+  useEffect(() => {
+    let timeoutId: ReturnType<typeof setTimeout>;
+    if (user && !isAdmin) {
+      console.warn(`extension-labs dashboard access denied - Current role: ${user.role}, Required: ADMIN or SUPER_ADMIN`);
+      timeoutId = setTimeout(() => {
+        navigate('/c/new');
+      }, 2000);
+    }
+    return () => {
+      clearTimeout(timeoutId);
+    };
+  }, [isAdmin, navigate, user]);
+
+  // Show loading while checking authentication
+  if (user === undefined) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      </div>
+    );
+  }
+
+  // Show access denied message for non-admin users
+  if (user && !isAdmin) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-xl font-semibold text-text-primary mb-2">Access Denied</h2>
+          <p className="text-text-secondary mb-4">extension-labs Admin Panel requires ADMIN or SUPER_ADMIN privileges.</p>
+          <p className="text-sm text-text-secondary">Current role: {user?.role || 'Unknown'}</p>
+          <p className="text-sm text-text-secondary mt-2">Redirecting to chat...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-screen w-full flex-col bg-surface-primary p-0 lg:p-2">
+      <DashBreadcrumb />
+      <div className="flex w-full flex-grow flex-row divide-x overflow-hidden dark:divide-gray-600">
+        <CompanySidePanel isDetailView={isDetailView} />
+        <div
+          className={cn(
+            'scrollbar-gutter-stable w-full overflow-y-auto lg:w-3/4 xl:w-3/4',
+            isDetailView ? 'block' : 'hidden md:block',
+          )}
+        >
+          <Outlet />
+        </div>
+      </div>
+      
+      {/* Debug Panel Toggle */}
+      <div className="fixed bottom-4 right-4 z-50">
+        <button
+          onClick={() => setShowDebugPanel(!showDebugPanel)}
+          className="bg-yellow-600 hover:bg-yellow-700 text-white px-3 py-2 rounded-full shadow-lg text-sm"
+          title="Toggle Debug Panel"
+        >
+          🔧 Debug
+        </button>
+      </div>
+      
+      {/* Debug Panel */}
+      {showDebugPanel && (
+        <div className="fixed inset-0 z-40 bg-black/50" onClick={() => setShowDebugPanel(false)}>
+          <div className="absolute top-4 right-4 w-96 max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <ExtensionLabsDebugPanel />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\migrations\\api\\logs\\.7d5257c6463e2e731e418a8ce4c999ca9e5927ad-audit.json",
+    "files": [
+        {
+            "date": 1756841842689,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\migrations\\api\\logs\\error-2025-09-02.log",
+            "hash": "4eac4a4ba46365908f086203159c23a50801c214cc96214bb370cfb768e7bf55"
+        }
+    ],
+    "hashType": "sha256"
+}

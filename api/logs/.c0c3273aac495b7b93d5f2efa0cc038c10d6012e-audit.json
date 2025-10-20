@@ -1,0 +1,20 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\.c0c3273aac495b7b93d5f2efa0cc038c10d6012e-audit.json",
+    "files": [
+        {
+            "date": 1757885524588,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\debug-2025-09-14.log",
+            "hash": "f8d02970bd6fc7cd4c0fc5b71142645b714712b3225eb019fb26d079cd37dbc4"
+        },
+        {
+            "date": 1758748537098,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\debug-2025-09-24.log",
+            "hash": "50a07d3467e7f9642d477247a93a4df823f344828f2ea2b0d9807c7d0f32fce2"
+        }
+    ],
+    "hashType": "sha256"
+}

@@ -1,0 +1,70 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\.410504c3e42b8b4488ecc7d3a1c383cd26f7d743-audit.json",
+    "files": [
+        {
+            "date": 1759792546690,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\meiliSync-2025-10-07.log",
+            "hash": "6c730cc7dd85a8a6500915b3d349869dae6d13b4a9972ffa2396035291a91dc3"
+        },
+        {
+            "date": 1759878469507,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\meiliSync-2025-10-08.log",
+            "hash": "4d4ea417796af5ed1f1f53b078a1a319f44344830d587622018c96fdfc8c73e0"
+        },
+        {
+            "date": 1759968518637,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\meiliSync-2025-10-09.log",
+            "hash": "8895faf2ad7cfddc9e7466ae1b0a1167b574d4fe922cffede549fc0089fe8a4b"
+        },
+        {
+            "date": 1760089340639,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\meiliSync-2025-10-10.log",
+            "hash": "4e15223e46d9e5831673c24c24a54f510bed793dcad5c831b68e1549bb5e9ee4"
+        },
+        {
+            "date": 1760189663223,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\meiliSync-2025-10-11.log",
+            "hash": "48bfc5c7710affc207703d695418f529b7d37fbdf0e255cd6c47e527add34536"
+        },
+        {
+            "date": 1760480048884,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\meiliSync-2025-10-14.log",
+            "hash": "45f5757fc00a110710d37961a7fa66faab8bf32fd806ae167a821857b89057e1"
+        },
+        {
+            "date": 1760482925658,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\meiliSync-2025-10-15.log",
+            "hash": "7f22791d9e81953d18af803051632c3effaf0323e8b7a82bca86799be01cc97d"
+        },
+        {
+            "date": 1760570603632,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\meiliSync-2025-10-16.log",
+            "hash": "a4bada3849d4cb92fb8d4b4ffad27a05eb30ca6cfcdc89ceea5835d7dd2509e9"
+        },
+        {
+            "date": 1760657576072,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\meiliSync-2025-10-17.log",
+            "hash": "5122e79b4d3c7240d0f418274fbf15a8ab9313c5277bfc27d5410f9094ea51b6"
+        },
+        {
+            "date": 1760793995266,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\meiliSync-2025-10-18.log",
+            "hash": "72cd4289201d314db80c823113b29d5a3f963ebf854a17150ac2c8c34eeee69f"
+        },
+        {
+            "date": 1760876072076,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\meiliSync-2025-10-19.log",
+            "hash": "c67fd50ae459ff3fc779cc136903b90177594a0c43a872b07488da1e1fe93843"
+        },
+        {
+            "date": 1760917428464,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\meiliSync-2025-10-20.log",
+            "hash": "26efed37c165e8fbf4320ab5576b307c55bc113a09711ce47ac57261d2c22db8"
+        }
+    ],
+    "hashType": "sha256"
+}

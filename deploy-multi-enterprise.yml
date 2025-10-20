@@ -1,0 +1,336 @@
+# MULTI-ENTERPRISE LIBRECHAT DEPLOYMENT (SaaS Platform)
+# Each enterprise client gets completely isolated infrastructure:
+# - Separate MongoDB database
+# - Separate Redis cache
+# - Separate LibreChat instance
+# - Separate RAG service
+# - Isolated network
+# - Unique domain/subdomain
+
+version: '3.8'
+
+# Shared network for management API only
+networks:
+  management:
+    driver: bridge
+  # Client-specific networks (completely isolated)
+  client-deloitte:
+    driver: bridge
+  client-mckinsey:
+    driver: bridge
+  client-bain:
+    driver: bridge
+
+# Shared volumes for management
+volumes:
+  management-logs:
+  # Client-specific volumes (completely isolated)
+  deloitte-db:
+  deloitte-redis:
+  deloitte-uploads:
+  deloitte-logs:
+  mckinsey-db:
+  mckinsey-redis:
+  mckinsey-uploads:
+  mckinsey-logs:
+  bain-db:
+  bain-redis:
+  bain-uploads:
+  bain-logs:
+
+services:
+  # CENTRAL MANAGEMENT API
+  # Controls all client instances without touching their code
+  management-api:
+    build: ./management-api
+    container_name: librechat-management
+    ports:
+      - "4000:4000"  # Management API port
+    environment:
+      - NODE_ENV=production
+      - MANAGEMENT_SECRET=${MANAGEMENT_SECRET}
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - management-logs:/app/logs
+    networks:
+      - management
+    restart: unless-stopped
+
+  # ============================================
+  # CLIENT: DELOITTE
+  # Complete isolated LibreChat instance
+  # ============================================
+  librechat-deloitte:
+    image: ghcr.io/danny-avila/librechat-dev-api:latest
+    container_name: librechat-deloitte
+    ports:
+      - "3001:3080"  # Deloitte on port 3001
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3080
+      - MONGO_URI=mongodb://deloitte-mongo:27017/deloitte-librechat
+      - REDIS_URI=redis://deloitte-redis:6379
+      - RAG_API_URL=http://deloitte-rag:3081
+      - CLIENT_ID=deloitte
+      - CLIENT_NAME=Deloitte Consulting
+      - DOMAIN=deloitte.yourplatform.com
+      # Enterprise configuration
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - GOOGLE_KEY=${GOOGLE_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - JWT_SECRET=${JWT_SECRET}
+      - ENDPOINTS=openAI,google,assistants,custom,agents
+    volumes:
+      - deloitte-uploads:/app/client/public/images
+      - deloitte-logs:/app/logs
+      - ./librechat.yaml:/app/librechat.yaml
+    depends_on:
+      - deloitte-mongo
+      - deloitte-redis
+      - deloitte-rag
+    networks:
+      - client-deloitte
+    restart: unless-stopped
+
+  deloitte-mongo:
+    image: mongo:6.0
+    container_name: deloitte-mongo
+    environment:
+      - MONGO_INITDB_DATABASE=deloitte-librechat
+      - MONGO_INITDB_ROOT_USERNAME=${MONGODB_USERNAME:-admin}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGODB_PASSWORD:-securepassword}
+    volumes:
+      - deloitte-db:/data/db
+    networks:
+      - client-deloitte
+    restart: unless-stopped
+
+  deloitte-redis:
+    image: redis:7-alpine
+    container_name: deloitte-redis
+    command: redis-server --requirepass ${REDIS_PASSWORD:-secure-redis-password}
+    volumes:
+      - deloitte-redis:/data
+    networks:
+      - client-deloitte
+    restart: unless-stopped
+
+  deloitte-rag:
+    build: ./vertex-ai-test
+    container_name: deloitte-rag
+    ports:
+      - "3011:3081"  # Deloitte RAG on port 3011
+    environment:
+      - NODE_ENV=production
+      - RAG_SERVICE_PORT=3081
+      - CLIENT_ID=deloitte
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_KEY}
+      - GOOGLE_PROJECT_ID=${GOOGLE_PROJECT_ID}
+      - GOOGLE_LOCATION=${GOOGLE_LOCATION}
+      - GOOGLE_SERVICE_ACCOUNT_KEY=${GOOGLE_SERVICE_ACCOUNT_KEY}
+    volumes:
+      - deloitte-uploads:/app/uploads
+    networks:
+      - client-deloitte
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3081/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ============================================
+  # CLIENT: MCKINSEY
+  # Complete isolated LibreChat instance
+  # ============================================
+  librechat-mckinsey:
+    image: ghcr.io/danny-avila/librechat-dev-api:latest
+    container_name: librechat-mckinsey
+    ports:
+      - "3002:3080"  # McKinsey on port 3002
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3080
+      - MONGO_URI=mongodb://mckinsey-mongo:27017/mckinsey-librechat
+      - REDIS_URI=redis://mckinsey-redis:6379
+      - RAG_API_URL=http://mckinsey-rag:3081
+      - CLIENT_ID=mckinsey
+      - CLIENT_NAME=McKinsey & Company
+      - DOMAIN=mckinsey.yourplatform.com
+      # Enterprise configuration
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - GOOGLE_KEY=${GOOGLE_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - JWT_SECRET=${JWT_SECRET}
+      - ENDPOINTS=openAI,google,assistants,custom,agents
+    volumes:
+      - mckinsey-uploads:/app/client/public/images
+      - mckinsey-logs:/app/logs
+      - ./librechat.yaml:/app/librechat.yaml
+    depends_on:
+      - mckinsey-mongo
+      - mckinsey-redis
+      - mckinsey-rag
+    networks:
+      - client-mckinsey
+    restart: unless-stopped
+
+  mckinsey-mongo:
+    image: mongo:6.0
+    container_name: mckinsey-mongo
+    environment:
+      - MONGO_INITDB_DATABASE=mckinsey-librechat
+      - MONGO_INITDB_ROOT_USERNAME=${MONGODB_USERNAME:-admin}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGODB_PASSWORD:-securepassword}
+    volumes:
+      - mckinsey-db:/data/db
+    networks:
+      - client-mckinsey
+    restart: unless-stopped
+
+  mckinsey-redis:
+    image: redis:7-alpine
+    container_name: mckinsey-redis
+    command: redis-server --requirepass ${REDIS_PASSWORD:-secure-redis-password}
+    volumes:
+      - mckinsey-redis:/data
+    networks:
+      - client-mckinsey
+    restart: unless-stopped
+
+  mckinsey-rag:
+    build: ./vertex-ai-test
+    container_name: mckinsey-rag
+    ports:
+      - "3012:3081"  # McKinsey RAG on port 3012
+    environment:
+      - NODE_ENV=production
+      - RAG_SERVICE_PORT=3081
+      - CLIENT_ID=mckinsey
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_KEY}
+      - GOOGLE_PROJECT_ID=${GOOGLE_PROJECT_ID}
+      - GOOGLE_LOCATION=${GOOGLE_LOCATION}
+      - GOOGLE_SERVICE_ACCOUNT_KEY=${GOOGLE_SERVICE_ACCOUNT_KEY}
+    volumes:
+      - mckinsey-uploads:/app/uploads
+    networks:
+      - client-mckinsey
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3081/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ============================================
+  # CLIENT: BAIN & COMPANY
+  # Complete isolated LibreChat instance
+  # ============================================
+  librechat-bain:
+    image: ghcr.io/danny-avila/librechat-dev-api:latest
+    container_name: librechat-bain
+    ports:
+      - "3003:3080"  # Bain on port 3003
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3080
+      - MONGO_URI=mongodb://bain-mongo:27017/bain-librechat
+      - REDIS_URI=redis://bain-redis:6379
+      - RAG_API_URL=http://bain-rag:3081
+      - CLIENT_ID=bain
+      - CLIENT_NAME=Bain & Company
+      - DOMAIN=bain.yourplatform.com
+      # Enterprise configuration
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - GOOGLE_KEY=${GOOGLE_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - JWT_SECRET=${JWT_SECRET}
+      - ENDPOINTS=openAI,google,assistants,custom,agents
+    volumes:
+      - bain-uploads:/app/client/public/images
+      - bain-logs:/app/logs
+      - ./librechat.yaml:/app/librechat.yaml
+    depends_on:
+      - bain-mongo
+      - bain-redis
+      - bain-rag
+    networks:
+      - client-bain
+    restart: unless-stopped
+
+  bain-mongo:
+    image: mongo:6.0
+    container_name: bain-mongo
+    environment:
+      - MONGO_INITDB_DATABASE=bain-librechat
+      - MONGO_INITDB_ROOT_USERNAME=${MONGODB_USERNAME:-admin}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGODB_PASSWORD:-securepassword}
+    volumes:
+      - bain-db:/data/db
+    networks:
+      - client-bain
+    restart: unless-stopped
+
+  bain-redis:
+    image: redis:7-alpine
+    container_name: bain-redis
+    command: redis-server --requirepass ${REDIS_PASSWORD:-secure-redis-password}
+    volumes:
+      - bain-redis:/data
+    networks:
+      - client-bain
+    restart: unless-stopped
+
+  bain-rag:
+    build: ./vertex-ai-test
+    container_name: bain-rag
+    ports:
+      - "3013:3081"  # Bain RAG on port 3013
+    environment:
+      - NODE_ENV=production
+      - RAG_SERVICE_PORT=3081
+      - CLIENT_ID=bain
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_KEY}
+      - GOOGLE_PROJECT_ID=${GOOGLE_PROJECT_ID}
+      - GOOGLE_LOCATION=${GOOGLE_LOCATION}
+      - GOOGLE_SERVICE_ACCOUNT_KEY=${GOOGLE_SERVICE_ACCOUNT_KEY}
+    volumes:
+      - bain-uploads:/app/uploads
+    networks:
+      - client-bain
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3081/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ============================================
+  # NGINX REVERSE PROXY for domain routing
+  # Routes deloitte.yourplatform.com → Deloitte instance
+  # Routes mckinsey.yourplatform.com → McKinsey instance
+  # Routes bain.yourplatform.com → Bain instance
+  # ============================================
+  nginx-proxy:
+    image: nginx:1.27.0-alpine
+    container_name: enterprise-proxy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx-enterprise.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl-certs:/etc/nginx/ssl:ro  # SSL certificates for HTTPS
+    depends_on:
+      - librechat-deloitte
+      - librechat-mckinsey
+      - librechat-bain
+    networks:
+      - client-deloitte
+      - client-mckinsey
+      - client-bain
+      - management
+    restart: unless-stopped

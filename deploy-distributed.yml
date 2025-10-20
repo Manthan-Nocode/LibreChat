@@ -1,0 +1,189 @@
+# LibreChat Distributed System with Custom RAG Service
+# Includes: Multiple LibreChat instances + Load Balancer + Custom RAG with Vertex AI + Supabase
+
+services:
+  # NGINX Load Balancer for multiple LibreChat instances
+  nginx-lb:
+    image: nginx:1.27.0-alpine
+    container_name: LibreChat-LoadBalancer
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - librechat-api-1
+      - librechat-api-2
+    restart: always
+    volumes:
+      - ./nginx-lb.conf:/etc/nginx/conf.d/default.conf
+      - ./ssl:/etc/nginx/ssl  # For SSL certificates if needed
+    networks:
+      - librechat-network
+
+  # LibreChat API Instance 1
+  librechat-api-1:
+    image: ghcr.io/danny-avila/librechat-dev-api:latest
+    container_name: LibreChat-API-1
+    ports:
+      - "3081:3080"
+    depends_on:
+      - mongodb
+      - custom-rag-service
+      - meilisearch
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - .env
+    environment:
+      - HOST=0.0.0.0
+      - NODE_ENV=production
+      - MONGO_URI=mongodb://mongodb:27017/LibreChat
+      - MEILI_HOST=http://meilisearch:7700
+      - RAG_API_URL=http://custom-rag-service:3081
+      - INSTANCE_NAME=api-instance-1
+    volumes:
+      - ./librechat.yaml:/app/librechat.yaml
+      - ./images:/app/client/public/images
+      - ./uploads:/app/uploads
+      - ./logs/instance-1:/app/api/logs
+    networks:
+      - librechat-network
+
+  # LibreChat API Instance 2
+  librechat-api-2:
+    image: ghcr.io/danny-avila/librechat-dev-api:latest
+    container_name: LibreChat-API-2
+    ports:
+      - "3082:3080"
+    depends_on:
+      - mongodb
+      - custom-rag-service
+      - meilisearch
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - .env
+    environment:
+      - HOST=0.0.0.0
+      - NODE_ENV=production
+      - MONGO_URI=mongodb://mongodb:27017/LibreChat
+      - MEILI_HOST=http://meilisearch:7700
+      - RAG_API_URL=http://custom-rag-service:3081
+      - INSTANCE_NAME=api-instance-2
+    volumes:
+      - ./librechat.yaml:/app/librechat.yaml
+      - ./images:/app/client/public/images
+      - ./uploads:/app/uploads
+      - ./logs/instance-2:/app/api/logs
+    networks:
+      - librechat-network
+
+  # Custom RAG Service with Vertex AI + Supabase + PDF Processing
+  custom-rag-service:
+    build:
+      context: ./vertex-ai-test
+      dockerfile: Dockerfile
+    container_name: LibreChat-Custom-RAG
+    ports:
+      - "3083:3081"
+    restart: always
+    env_file:
+      - .env
+      - ./vertex-ai-test/.env
+    environment:
+      - NODE_ENV=production
+      - RAG_SERVICE_PORT=3081
+    volumes:
+      - ./vertex-ai-test/uploads:/app/uploads
+      - ./vertex-ai-test/uniai-rag-key.json:/app/uniai-rag-key.json:ro
+    networks:
+      - librechat-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3081/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # MongoDB Database (Shared across all instances)
+  mongodb:
+    container_name: LibreChat-MongoDB
+    image: mongo
+    restart: always
+    ports:
+      - "27017:27017"  # Exposed for management
+    volumes:
+      - mongodb-data:/data/db
+      - ./mongo-init:/docker-entrypoint-initdb.d
+    command: mongod --auth --replSet rs0
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${MONGODB_USERNAME:-admin}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGODB_PASSWORD:-securepassword}
+    networks:
+      - librechat-network
+
+  # MeiliSearch (Shared search index)
+  meilisearch:
+    container_name: LibreChat-MeiliSearch
+    image: getmeili/meilisearch:v1.12.3
+    restart: always
+    ports:
+      - "7700:7700"  # Exposed for management
+    env_file:
+      - .env
+    environment:
+      - MEILI_HOST=http://meilisearch:7700
+      - MEILI_NO_ANALYTICS=true
+      - MEILI_MASTER_KEY=${MEILI_MASTER_KEY:-secure-master-key}
+    volumes:
+      - meilisearch-data:/meili_data
+    networks:
+      - librechat-network
+
+  # Redis for session management and caching (distributed system)
+  redis:
+    image: redis:7-alpine
+    container_name: LibreChat-Redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-secure-redis-password}
+    command: redis-server --requirepass ${REDIS_PASSWORD:-secure-redis-password}
+    networks:
+      - librechat-network
+
+  # Monitoring and Health Check Service
+  health-monitor:
+    image: nginx:1.27.0-alpine
+    container_name: LibreChat-Health-Monitor
+    ports:
+      - "8080:80"
+    volumes:
+      - ./monitoring:/usr/share/nginx/html
+    networks:
+      - librechat-network
+    depends_on:
+      - librechat-api-1
+      - librechat-api-2
+      - custom-rag-service
+
+# Network configuration
+networks:
+  librechat-network:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.20.0.0/16
+
+# Persistent volumes
+volumes:
+  mongodb-data:
+    driver: local
+  meilisearch-data:
+    driver: local
+  redis-data:
+    driver: local

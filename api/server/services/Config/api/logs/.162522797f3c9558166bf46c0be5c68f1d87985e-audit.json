@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\server\\services\\Config\\api\\logs\\.162522797f3c9558166bf46c0be5c68f1d87985e-audit.json",
+    "files": [
+        {
+            "date": 1757283228290,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\server\\services\\Config\\api\\logs\\meiliSync-2025-09-07.log",
+            "hash": "3217aaf72d80335074dd10d209be2f811ffe6a9b7f4a025d5e79219afa55cb5f"
+        }
+    ],
+    "hashType": "sha256"
+}

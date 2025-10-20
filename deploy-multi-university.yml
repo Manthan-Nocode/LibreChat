@@ -1,0 +1,282 @@
+# MULTI-UNIVERSITY LIBRECHAT DEPLOYMENT
+# Each university gets completely isolated infrastructure:
+# - Separate MongoDB database
+# - Separate Redis cache
+# - Separate LibreChat instance
+# - Separate RAG service
+# - Isolated network
+# - Unique domain/subdomain
+
+version: '3.8'
+
+# Shared network for management API only
+networks:
+  management:
+    driver: bridge
+  # University-specific networks (completely isolated)
+  uni-harvard:
+    driver: bridge
+  uni-mit:
+    driver: bridge
+  uni-stanford:
+    driver: bridge
+
+# Shared volumes for management
+volumes:
+  management-logs:
+  # University-specific volumes (completely isolated)
+  harvard-db:
+  harvard-redis:
+  harvard-uploads:
+  harvard-logs:
+  mit-db:
+  mit-redis:
+  mit-uploads:
+  mit-logs:
+  stanford-db:
+  stanford-redis:
+  stanford-uploads:
+  stanford-logs:
+
+services:
+  # CENTRAL MANAGEMENT API
+  # Controls all university instances without touching their code
+  management-api:
+    build: ./management-api
+    container_name: librechat-management
+    ports:
+      - "4000:4000"  # Management API port
+    environment:
+      - NODE_ENV=production
+      - MANAGEMENT_SECRET=${MANAGEMENT_SECRET}
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - management-logs:/app/logs
+    networks:
+      - management
+    restart: unless-stopped
+
+  # UNIVERSITY: HARVARD
+  # Complete isolated LibreChat instance
+  librechat-harvard:
+    image: librechat/librechat:latest
+    container_name: librechat-harvard
+    ports:
+      - "3001:3080"  # Harvard on port 3001
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3080
+      - MONGO_URI=mongodb://harvard-mongo:27017/harvard-librechat
+      - REDIS_URI=redis://harvard-redis:6379
+      - RAG_API_URL=http://harvard-rag:3081
+      - UNIVERSITY_ID=harvard
+      - UNIVERSITY_NAME=Harvard University
+      - DOMAIN=harvard.yourdomain.com
+      # Copy all your working .env variables here
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - GOOGLE_APPLICATION_CREDENTIALS=/app/service-account-key.json
+    volumes:
+      - harvard-uploads:/app/client/public/images
+      - harvard-logs:/app/logs
+      - ./vertex-ai-test/service-account-key.json:/app/service-account-key.json:ro
+    depends_on:
+      - harvard-mongo
+      - harvard-redis
+      - harvard-rag
+    networks:
+      - uni-harvard
+    restart: unless-stopped
+
+  harvard-mongo:
+    image: mongo:6.0
+    container_name: harvard-mongo
+    environment:
+      - MONGO_INITDB_DATABASE=harvard-librechat
+    volumes:
+      - harvard-db:/data/db
+    networks:
+      - uni-harvard
+    restart: unless-stopped
+
+  harvard-redis:
+    image: redis:7-alpine
+    container_name: harvard-redis
+    volumes:
+      - harvard-redis:/data
+    networks:
+      - uni-harvard
+    restart: unless-stopped
+
+  harvard-rag:
+    build: ./vertex-ai-test
+    container_name: harvard-rag
+    ports:
+      - "3011:3081"  # Harvard RAG on port 3011
+    environment:
+      - GOOGLE_APPLICATION_CREDENTIALS=/app/service-account-key.json
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
+      - UNIVERSITY_ID=harvard
+    volumes:
+      - ./vertex-ai-test/service-account-key.json:/app/service-account-key.json:ro
+    networks:
+      - uni-harvard
+    restart: unless-stopped
+
+  # UNIVERSITY: MIT  
+  # Complete isolated LibreChat instance
+  librechat-mit:
+    image: librechat/librechat:latest
+    container_name: librechat-mit
+    ports:
+      - "3002:3080"  # MIT on port 3002
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3080
+      - MONGO_URI=mongodb://mit-mongo:27017/mit-librechat
+      - REDIS_URI=redis://mit-redis:6379
+      - RAG_API_URL=http://mit-rag:3081
+      - UNIVERSITY_ID=mit
+      - UNIVERSITY_NAME=MIT
+      - DOMAIN=mit.yourdomain.com
+      # Copy all your working .env variables here
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - GOOGLE_APPLICATION_CREDENTIALS=/app/service-account-key.json
+    volumes:
+      - mit-uploads:/app/client/public/images
+      - mit-logs:/app/logs
+      - ./vertex-ai-test/service-account-key.json:/app/service-account-key.json:ro
+    depends_on:
+      - mit-mongo
+      - mit-redis
+      - mit-rag
+    networks:
+      - uni-mit
+    restart: unless-stopped
+
+  mit-mongo:
+    image: mongo:6.0
+    container_name: mit-mongo
+    environment:
+      - MONGO_INITDB_DATABASE=mit-librechat
+    volumes:
+      - mit-db:/data/db
+    networks:
+      - uni-mit
+    restart: unless-stopped
+
+  mit-redis:
+    image: redis:7-alpine
+    container_name: mit-redis
+    volumes:
+      - mit-redis:/data
+    networks:
+      - uni-mit
+    restart: unless-stopped
+
+  mit-rag:
+    build: ./vertex-ai-test
+    container_name: mit-rag
+    ports:
+      - "3012:3081"  # MIT RAG on port 3012
+    environment:
+      - GOOGLE_APPLICATION_CREDENTIALS=/app/service-account-key.json
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
+      - UNIVERSITY_ID=mit
+    volumes:
+      - ./vertex-ai-test/service-account-key.json:/app/service-account-key.json:ro
+    networks:
+      - uni-mit
+    restart: unless-stopped
+
+  # UNIVERSITY: STANFORD
+  # Complete isolated LibreChat instance
+  librechat-stanford:
+    image: librechat/librechat:latest
+    container_name: librechat-stanford
+    ports:
+      - "3003:3080"  # Stanford on port 3003
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3080
+      - MONGO_URI=mongodb://stanford-mongo:27017/stanford-librechat
+      - REDIS_URI=redis://stanford-redis:6379
+      - RAG_API_URL=http://stanford-rag:3081
+      - UNIVERSITY_ID=stanford
+      - UNIVERSITY_NAME=Stanford University
+      - DOMAIN=stanford.yourdomain.com
+      # Copy all your working .env variables here
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - GOOGLE_APPLICATION_CREDENTIALS=/app/service-account-key.json
+    volumes:
+      - stanford-uploads:/app/client/public/images
+      - stanford-logs:/app/logs
+      - ./vertex-ai-test/service-account-key.json:/app/service-account-key.json:ro
+    depends_on:
+      - stanford-mongo
+      - stanford-redis
+      - stanford-rag
+    networks:
+      - uni-stanford
+    restart: unless-stopped
+
+  stanford-mongo:
+    image: mongo:6.0
+    container_name: stanford-mongo
+    environment:
+      - MONGO_INITDB_DATABASE=stanford-librechat
+    volumes:
+      - stanford-db:/data/db
+    networks:
+      - uni-stanford
+    restart: unless-stopped
+
+  stanford-redis:
+    image: redis:7-alpine
+    container_name: stanford-redis
+    volumes:
+      - stanford-redis:/data
+    networks:
+      - uni-stanford
+    restart: unless-stopped
+
+  stanford-rag:
+    build: ./vertex-ai-test
+    container_name: stanford-rag
+    ports:
+      - "3013:3081"  # Stanford RAG on port 3013
+    environment:
+      - GOOGLE_APPLICATION_CREDENTIALS=/app/service-account-key.json
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
+      - UNIVERSITY_ID=stanford
+    volumes:
+      - ./vertex-ai-test/service-account-key.json:/app/service-account-key.json:ro
+    networks:
+      - uni-stanford
+    restart: unless-stopped
+
+  # NGINX REVERSE PROXY for domain routing
+  # Routes harvard.yourdomain.com -> Harvard instance
+  # Routes mit.yourdomain.com -> MIT instance
+  # Routes stanford.yourdomain.com -> Stanford instance
+  nginx-proxy:
+    image: nginx:alpine
+    container_name: university-proxy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx-university.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl-certs:/etc/nginx/ssl:ro  # SSL certificates for HTTPS
+    depends_on:
+      - librechat-harvard
+      - librechat-mit
+      - librechat-stanford
+    networks:
+      - uni-harvard
+      - uni-mit
+      - uni-stanford
+    restart: unless-stopped
