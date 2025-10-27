@@ -181,8 +181,9 @@ cookies.txt
 # Cleanup manifest
 CLEANUP_MANIFEST.json
 
-# Large database backups
+# Large database backups (NEVER commit actual data!)
 db-backups/**/*.json
+database-backups/
 
 # Security - Service account keys (NEVER commit these!)
 *-rag-key.json
