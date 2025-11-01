@@ -81,6 +81,52 @@ async function restoreFullDatabase(backupDir, options = {}) {
   }
 }
 
+/**
+ * Convert string ObjectIds and date strings back to proper types
+ */
+function convertObjectIds(doc) {
+  if (!doc || typeof doc !== 'object') {
+    return doc;
+  }
+
+  const ObjectId = mongoose.Types.ObjectId;
+
+  // Helper to check if string is a valid ObjectId
+  const isValidObjectId = (str) => {
+    return typeof str === 'string' && str.length === 24 && /^[0-9a-fA-F]{24}$/.test(str);
+  };
+
+  // Helper to check if string is a valid ISO date
+  const isValidDate = (str) => {
+    if (typeof str !== 'string') return false;
+    const date = new Date(str);
+    return date instanceof Date && !isNaN(date) && str.match(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
+  };
+
+  // Recursively process the document
+  if (Array.isArray(doc)) {
+    return doc.map(item => convertObjectIds(item));
+  }
+
+  const converted = {};
+  for (const [key, value] of Object.entries(doc)) {
+    // Convert _id and any field ending with 'Id' or '_id' if it looks like an ObjectId
+    if ((key === '_id' || key.endsWith('Id') || key.endsWith('_id')) && isValidObjectId(value)) {
+      converted[key] = new ObjectId(value);
+    }
+    // Convert date fields (createdAt, updatedAt, expiresAt, etc.)
+    else if ((key.includes('At') || key.includes('Date') || key.includes('Time')) && isValidDate(value)) {
+      converted[key] = new Date(value);
+    }
+    else if (value && typeof value === 'object') {
+      converted[key] = convertObjectIds(value);
+    } else {
+      converted[key] = value;
+    }
+  }
+  return converted;
+}
+
 async function restoreCollection(db, collData, collName) {
   const collection = db.collection(collName);
 
@@ -95,7 +141,9 @@ async function restoreCollection(db, collData, collName) {
 
   // Restore documents
   if (collData.documents && collData.documents.length > 0) {
-    await collection.insertMany(collData.documents);
+    // Convert string ObjectIds back to proper ObjectIds
+    const documentsWithObjectIds = collData.documents.map(doc => convertObjectIds(doc));
+    await collection.insertMany(documentsWithObjectIds);
     console.log(`  ✅ Restored ${collData.documents.length} documents to: ${collName}`);
   } else {
     console.log(`  ℹ️  No documents to restore: ${collName}`);
