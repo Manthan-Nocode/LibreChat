@@ -9,6 +9,7 @@ services:
     depends_on:
       - mongodb
       - rag_api
+      - redis
     image: ghcr.io/danny-avila/librechat-dev:latest
     restart: always
     user: "${UID}:${GID}"
@@ -35,6 +36,15 @@ services:
     volumes:
       - ./data-node:/data/db
     command: mongod --noauth
+  redis:
+    container_name: chat-redis
+    image: redis:alpine
+    restart: always
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
   meilisearch:
     container_name: chat-meilisearch
     image: getmeili/meilisearch:v1.12.3
@@ -70,3 +80,4 @@ services:
 
 volumes:
   pgdata2:
+  redis_data:
