@@ -1,0 +1,7 @@
+This is a test text file for the multi-file RAG service.
+
+It contains multiple paragraphs to test text extraction.
+
+The service should be able to process this plain text file and chunk it appropriately for vector search.
+
+This is paragraph 4 with some technical content about AI and machine learning.

@@ -26,21 +26,72 @@ const { createClient } = require('@supabase/supabase-js');
 const { VoyageAIClient } = require('voyageai');
 const { RecursiveCharacterTextSplitter } = require('langchain/text_splitter');
 const { pipeline } = require('@xenova/transformers'); // For reranking
+const jwt = require('jsonwebtoken'); // For decoding LibreChat JWT tokens
+
+// ========== MULTI-FILE SUPPORT DEPENDENCIES ==========
+const mammoth = require('mammoth');
+const { htmlToText } = require('html-to-text');
+const fileType = require('file-type'); // Dynamic import needed
+const { parse: parseCSV } = require('csv-parse/sync');
 
 // ========== CONFIGURATION ==========
 const PORT = process.env.RAG_PORT || 3081;
 const VOYAGE_API_KEY = process.env.VOYAGE_API_KEY;
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
+const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
 
 if (!VOYAGE_API_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
   console.error('❌ Missing required environment variables');
   process.exit(1);
 }
 
+if (!JWT_SECRET) {
+  console.warn('⚠️ JWT_SECRET not set - token verification disabled (SECURITY RISK)');
+}
+
 // Initialize clients
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
 const voyage = new VoyageAIClient({ apiKey: VOYAGE_API_KEY });
+
+// ========== JWT SECURITY FIX ==========
+/**
+ * Verify JWT token with signature validation
+ * Prevents token forgery attacks by checking signature
+ * @param {string} token - JWT token from Authorization header
+ * @returns {object} Decoded payload if valid
+ * @throws {Error} If token is invalid or expired
+ */
+function verifyJWT(token) {
+  if (!JWT_SECRET) {
+    // Fallback to unsafe decode if JWT_SECRET not configured
+    console.warn('🔓 Using jwt.decode (no verification) - configure JWT_SECRET!');
+    return jwt.decode(token);
+  }
+
+  try {
+    // Try access token verification (primary)
+    return jwt.verify(token, JWT_SECRET, {
+      algorithms: ['HS256'], // Prevent algorithm confusion attacks
+      maxAge: '7d'           // Reject tokens older than 7 days
+    });
+  } catch (error) {
+    // Try refresh token as fallback
+    if (JWT_REFRESH_SECRET) {
+      try {
+        return jwt.verify(token, JWT_REFRESH_SECRET, {
+          algorithms: ['HS256'],
+          maxAge: '30d'
+        });
+      } catch (refreshError) {
+        // Both verification attempts failed
+        throw new Error(`JWT verification failed: ${error.message}`);
+      }
+    }
+    throw new Error(`JWT verification failed: ${error.message}`);
+  }
+}
 
 // ========== NEW: EMBEDDING CACHE (Improvement #1) ==========
 const embeddingCache = new Map(); // In-memory cache for development
@@ -271,6 +322,180 @@ function expandQuery(query) {
   return expansions;
 }
 
+// ========== MULTI-FILE TYPE SUPPORT ==========
+
+/**
+ * Detect file type from buffer and filename
+ */
+async function detectFileType(fileBuffer, filename) {
+  const ext = path.extname(filename).toLowerCase();
+  
+  // Try file-type detection first for binary formats
+  try {
+    const detected = await fileType.fromBuffer(fileBuffer);
+    if (detected) {
+      return { ext, mime: detected.mime, detected: detected.ext };
+    }
+  } catch (e) {
+    console.warn('⚠️ File-type detection failed, using extension:', e.message);
+  }
+  
+  // Fallback to extension
+  return { ext, mime: null, detected: null };
+}
+
+/**
+ * Check if buffer is likely text content
+ */
+function isProbablyText(buffer) {
+  const sample = buffer.slice(0, 1024);
+  const nonTextBytes = sample.filter(b => b < 32 && b !== 9 && b !== 10 && b !== 13).length;
+  return nonTextBytes / sample.length < 0.3; // Less than 30% non-text
+}
+
+/**
+ * Extract text by file type with robust error handling
+ */
+async function extractByType(fileBuffer, filename) {
+  const { ext } = await detectFileType(fileBuffer, filename);
+  
+  switch (ext) {
+    case '.pdf':
+      const pdfData = await pdfParse(fileBuffer);
+      return {
+        text: pdfData.text,
+        pages: pdfData.numpages,
+        method: 'pdf-parse'
+      };
+    
+    case '.txt':
+    case '.md':
+      return {
+        text: fileBuffer.toString('utf-8'),
+        pages: Math.ceil(fileBuffer.length / 3000), // ~3KB per page
+        method: 'utf-8'
+      };
+    
+    case '.docx':
+      const docxResult = await mammoth.extractRawText({ buffer: fileBuffer });
+      return {
+        text: docxResult.value,
+        pages: Math.ceil(docxResult.value.length / 3000),
+        method: 'mammoth',
+        warnings: docxResult.messages
+      };
+    
+    case '.html':
+      const htmlText = fileBuffer.toString('utf-8');
+      const plainText = htmlToText(htmlText, {
+        wordwrap: false,
+        preserveNewlines: true,
+        ignoreImage: true,
+        ignoreHref: true
+      });
+      return {
+        text: plainText,
+        pages: Math.ceil(plainText.length / 3000),
+        method: 'html-to-text'
+      };
+    
+    case '.csv':
+      try {
+        const records = parseCSV(fileBuffer, { 
+          columns: true, 
+          skip_empty_lines: true,
+          relax_quotes: true,
+          relax_column_count: true
+        });
+        const headers = Object.keys(records[0] || {});
+        const preview = records.slice(0, 100).map(r => JSON.stringify(r)).join('\n');
+        const text = `CSV Table (${records.length} rows, ${headers.length} columns)\nHeaders: ${headers.join(', ')}\n\nData Preview (first 100 rows):\n${preview}`;
+        return {
+          text,
+          pages: Math.ceil(records.length / 50), // ~50 rows per page
+          method: 'csv-parse',
+          metadata: { rows: records.length, columns: headers.length }
+        };
+      } catch (csvError) {
+        console.warn('⚠️ CSV parsing failed, using raw text:', csvError.message);
+        const rawText = fileBuffer.toString('utf-8');
+        return {
+          text: `CSV (malformed, showing raw):\n${rawText}`,
+          pages: Math.ceil(rawText.length / 3000),
+          method: 'raw-fallback',
+          error: csvError.message
+        };
+      }
+    
+    case '.json':
+      const jsonStr = fileBuffer.toString('utf-8');
+      try {
+        const parsed = JSON.parse(jsonStr);
+        const preview = JSON.stringify(parsed, null, 2).slice(0, 5000);
+        const text = `JSON Document:\n${preview}${jsonStr.length > 5000 ? '\n...(truncated for preview)' : ''}`;
+        return {
+          text,
+          pages: Math.ceil(jsonStr.length / 3000),
+          method: 'json-parse'
+        };
+      } catch (jsonError) {
+        console.warn('⚠️ Invalid JSON, treating as text:', jsonError.message);
+        return {
+          text: jsonStr,
+          pages: Math.ceil(jsonStr.length / 3000),
+          method: 'text-fallback',
+          error: jsonError.message
+        };
+      }
+    
+    default:
+      throw new Error(`Unsupported file type: ${ext}`);
+  }
+}
+
+/**
+ * Universal text extractor with fallback strategies
+ */
+async function extractText(fileBuffer, filename) {
+  try {
+    // Primary extraction
+    const result = await extractByType(fileBuffer, filename);
+    
+    // Memory protection: truncate if too large
+    if (result.text.length > 5 * 1024 * 1024) {
+      console.warn(`⚠️ Large text extracted (${(result.text.length / 1024 / 1024).toFixed(1)}MB), truncating to 5MB`);
+      result.text = result.text.slice(0, 5 * 1024 * 1024);
+      result.truncated = true;
+    }
+    
+    return result;
+  } catch (primaryError) {
+    console.warn('⚠️ Primary extraction failed:', primaryError.message);
+    
+    // Fallback 1: Try as plain text
+    if (isProbablyText(fileBuffer)) {
+      console.log('💡 Attempting plain text fallback...');
+      try {
+        const text = fileBuffer.toString('utf-8');
+        return {
+          text,
+          pages: Math.ceil(text.length / 3000),
+          method: 'text-fallback',
+          originalError: primaryError.message
+        };
+      } catch (textError) {
+        console.warn('⚠️ Text fallback failed:', textError.message);
+      }
+    }
+    
+    // Fallback 2: Buffer inspection
+    console.log('💡 Attempting buffer inspection...');
+    const bufferInfo = `Binary file: ${filename}\nSize: ${fileBuffer.length} bytes\nFirst 100 bytes: ${fileBuffer.slice(0, 100).toString('hex')}`;
+    
+    throw new Error(`Cannot extract text from ${filename}: ${primaryError.message}. Try converting to PDF, TXT, or DOCX.`);
+  }
+}
+
 // ========== ORIGINAL: CHUNKING ==========
 async function chunkTextAdvanced(text, metadata = {}) {
   const splitter = new RecursiveCharacterTextSplitter({
@@ -291,7 +516,19 @@ app.use(express.json({ limit: '50mb' }));
 // File upload configuration
 const upload = multer({
   dest: 'uploads/',
-  limits: { fileSize: 50 * 1024 * 1024 }
+  limits: { 
+    fileSize: 50 * 1024 * 1024,
+    files: 1 
+  },
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const allowedTypes = ['.pdf', '.txt', '.docx', '.md', '.csv', '.html', '.json'];
+    
+    if (!allowedTypes.includes(ext)) {
+      return cb(new Error(`❌ Unsupported file type: ${ext}. Allowed: ${allowedTypes.join(', ')}`));
+    }
+    cb(null, true);
+  }
 });
 
 // ========== HEALTH CHECK ==========
@@ -347,21 +584,270 @@ app.get('/cache/stats', async (req, res) => {
   }
 });
 
-// ========== LIBRECHAT EMBED ENDPOINT ==========
+// ========== LIBRECHAT UPLOAD ENDPOINT (Text Content) ==========
+app.post('/upload', async (req, res) => {
+  const startTime = Date.now();
+  
+  console.log('\n🔔 Received upload request:', {
+    body_keys: Object.keys(req.body || {}),
+    content_length: req.body?.content?.length || 0,
+    has_file_id: !!req.body?.file_id,
+    has_user_id: !!req.body?.user_id,
+    has_filename: !!req.body?.filename
+  });
+  
+  try {
+    const { 
+      file_id, 
+      user_id, 
+      filename, 
+      content, 
+      mime_type = 'text/plain',
+      file_size 
+    } = req.body;
+
+    if (!file_id || !user_id || !filename || !content) {
+      const missing = [];
+      if (!file_id) missing.push('file_id');
+      if (!user_id) missing.push('user_id');
+      if (!filename) missing.push('filename');
+      if (!content) missing.push('content');
+      
+      console.error(`❌ Missing required fields: ${missing.join(', ')}`);
+      return res.status(400).json({ 
+        error: 'Missing required fields',
+        missing_fields: missing,
+        received_fields: Object.keys(req.body)
+      });
+    }
+
+    console.log(`\n📤 Processing text content: ${filename} (${content.length} chars, user: ${user_id})`);
+
+    // Check if document already exists
+    const { data: existingDoc } = await supabase
+      .from('rag_documents')
+      .select('id')
+      .eq('file_id', file_id)
+      .single();
+
+    if (existingDoc) {
+      console.log(`⚠️ Document already exists: ${existingDoc.id}`);
+      return res.status(409).json({ 
+        message: 'Document already exists',
+        document_id: existingDoc.id 
+      });
+    }
+
+    const fullText = content;
+    const wordCount = fullText.split(/\s+/).length;
+    const pageCount = Math.ceil(fullText.length / 3000); // ~3KB per page
+
+    console.log(`📄 Content: ${fullText.length} chars, ${pageCount} pages, ${wordCount} words`);
+
+    // Smart chunking strategy based on document size
+    let chunkSize = 1500;
+    let chunkOverlap = 200;
+    
+    if (fullText.length > 300000) { // >300KB
+      console.log('📚 Large document detected: Using optimized chunking');
+      chunkSize = 2000;
+      chunkOverlap = 300;
+    }
+
+    const splitter = new RecursiveCharacterTextSplitter({
+      chunkSize,
+      chunkOverlap,
+      separators: ['\n\n', '\n', '. ', ' ', '']
+    });
+
+    const chunkDocuments = await splitter.createDocuments([fullText]);
+    const chunks = chunkDocuments.map(doc => doc.pageContent);
+
+    console.log(`✂️ Created ${chunks.length} chunks (size=${chunkSize}, overlap=${chunkOverlap})`);
+
+    // Generate document summary embedding (for whole-doc search)
+    const summary = fullText.substring(0, 8000);
+    console.log('🤖 Generating document summary embedding...');
+    const summaryEmbedding = await getCachedOrCreateEmbedding(summary);
+
+    // Insert document record
+    const { data: document, error: docError } = await supabase
+      .from('rag_documents')
+      .insert({
+        file_id,
+        user_id,
+        entity_id: null,
+        filename,
+        file_size: file_size || fullText.length,
+        mime_type: mime_type || 'text/plain',
+        content: fullText,
+        embedding: summaryEmbedding,
+        embedding_dimensions: summaryEmbedding.length,
+        storage_metadata: null,
+        metadata: {
+          pages: pageCount,
+          chunks: chunks.length,
+          size_bytes: file_size || fullText.length,
+          word_count: wordCount,
+          file_type: mime_type,
+          extraction_method: 'text-upload',
+          extraction_timestamp: new Date().toISOString(),
+          langchain_chunked: true,
+          chunk_size: chunkSize,
+          chunk_overlap: chunkOverlap
+        }
+      })
+      .select()
+      .single();
+
+    if (docError) throw docError;
+
+    console.log(`✅ Document saved: ID ${document.id}`);
+    console.log(`⏳ Processing ${chunks.length} chunks with embedding cache...`);
+
+    // Track cache hits
+    let cacheHits = 0;
+    let newEmbeddings = 0;
+    let currentPosition = 0; // Track position in the full text for /upload endpoint
+
+    // Process chunks progressively
+    for (let i = 0; i < chunks.length; i++) {
+      const chunk = chunks[i];
+      const contentHash = generateContentHash(chunk);
+      
+      // Calculate start and end positions in the original text
+      const startChar = fullText.indexOf(chunk, currentPosition);
+      const endChar = startChar + chunk.length;
+      currentPosition = startChar + 1; // Move forward for next search
+      
+      console.log(`📦 Chunk ${i + 1}/${chunks.length} (${chunk.length} chars, hash: ${contentHash.substring(0, 8)}...)`);
+
+      // Generate embedding with cache
+      const wasCached = embeddingCache.has(contentHash);
+      const embedding = await getCachedOrCreateEmbedding(chunk);
+      
+      if (wasCached) cacheHits++;
+      else newEmbeddings++;
+
+      // Save chunk
+      const { error: chunkError } = await supabase
+        .from('rag_document_chunks')
+        .insert({
+          document_id: document.id,
+          user_id,
+          content: chunk,
+          embedding,
+          chunk_index: i,
+          start_char: startChar,
+          end_char: endChar,
+          token_count: Math.ceil(chunk.length / 4),
+          metadata: {
+            page_range: `~${Math.floor(i / (chunks.length / pageCount)) + 1}`,
+            cached: wasCached
+          }
+        });
+
+      if (chunkError) {
+        console.error(`❌ Failed to save chunk ${i}:`, chunkError.message);
+      } else {
+        console.log(`   ✅ Saved chunk ${i} (1024 dims)`);
+      }
+
+      // Rate limiting: 2.5 second delay between embeddings (unless cached)
+      if (!wasCached && i < chunks.length - 1) {
+        await new Promise(resolve => setTimeout(resolve, 2500));
+      }
+    }
+
+    // Update document processing status
+    await supabase
+      .from('rag_documents')
+      .update({ processing_status: 'completed' })
+      .eq('id', document.id);
+
+    const processingTime = Date.now() - startTime;
+    const costSaved = cacheHits * 0.00001;
+
+    console.log(`\n💰 COST ANALYSIS:`);
+    console.log(`   Cache hits: ${cacheHits}/${chunks.length} (${(cacheHits/chunks.length*100).toFixed(1)}%)`);
+    console.log(`   New embeddings: ${newEmbeddings}`);
+    console.log(`   Cost saved: $${costSaved.toFixed(6)}`);
+    console.log(`   Total cost: $${(newEmbeddings * 0.00001).toFixed(6)}`);
+
+    // LibreChat-compatible response
+    res.json({
+      status: true,
+      message: 'Document processed successfully',
+      document_id: document.id,
+      file_id,
+      filename,
+      processing_time_ms: processingTime,
+      embedding_dimensions: summaryEmbedding.length,
+      chunks: chunks.length,
+      cache_stats: {
+        hits: cacheHits,
+        hit_rate: `${(cacheHits/chunks.length*100).toFixed(1)}%`,
+        cost_saved_usd: costSaved.toFixed(6)
+      }
+    });
+
+  } catch (error) {
+    console.error('❌ Upload error:', error);
+    res.status(500).json({
+      error: 'Failed to process document',
+      details: error.message
+    });
+  }
+});
+
+// ========== LIBRECHAT EMBED ENDPOINT (File Upload) ==========
 app.post('/embed', upload.single('file'), async (req, res) => {
   const startTime = Date.now();
   
   try {
     const { file } = req;
-    const { file_id, entity_id, storage_metadata } = req.body;
+    let { file_id, entity_id, user_id, storage_metadata } = req.body;
+
+    // Extract user_id from JWT token if not provided
+    if (!user_id) {
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        try {
+          const token = authHeader.substring(7);
+          const decoded = verifyJWT(token); // ✅ NOW VERIFIES SIGNATURE!
+          user_id = decoded?.id || decoded?.user_id || decoded?.sub;
+          console.log(`🔐 Extracted user_id from JWT: ${user_id}`);
+        } catch (jwtError) {
+          console.warn('⚠️ JWT verification failed:', jwtError.message);
+          // For security, reject invalid tokens instead of falling back to anonymous
+          return res.status(401).json({ 
+            error: 'Authentication failed', 
+            details: 'Invalid or expired token' 
+          });
+        }
+      }
+      
+      // Fallback to a default user_id if still not found
+      if (!user_id) {
+        user_id = 'anonymous';
+        console.warn('⚠️ No user_id provided, using default: anonymous');
+      }
+    }
 
     if (!file || !file_id) {
       return res.status(400).json({ error: 'file and file_id are required' });
     }
 
-    console.log(`\n📤 Processing file: ${file.originalname} (${(file.size / 1024).toFixed(1)} KB)`);
+    // Log file info with size warning
+    const fileSizeMB = (file.size / 1024 / 1024).toFixed(1);
+    const ext = path.extname(file.originalname).toLowerCase();
+    
+    if (file.size > 10 * 1024 * 1024) {
+      console.warn(`⚠️ Large file detected: ${file.originalname} (${fileSizeMB}MB)`);
+    }
+    console.log(`\n📤 Processing file: ${file.originalname} (${fileSizeMB}MB, ${ext})`);
 
-    // Extract text from PDF
+    // Get file buffer
     let fileBuffer;
     if (file.buffer) {
       fileBuffer = file.buffer;
@@ -371,11 +857,20 @@ app.post('/embed', upload.single('file'), async (req, res) => {
       throw new Error('No file data available');
     }
 
-    const pdfData = await pdfParse(fileBuffer);
-    const fullText = pdfData.text;
-    const pageCount = pdfData.numpages;
+    // ✨ NEW: Universal text extraction with metadata
+    const extractionResult = await extractText(fileBuffer, file.originalname);
+    const fullText = extractionResult.text;
+    const pageCount = extractionResult.pages || 1;
+    const extractionMethod = extractionResult.method;
+    const wordCount = fullText.split(/\s+/).length;
 
-    console.log(`📄 Extracted: ${fullText.length} chars, ${pageCount} pages`);
+    console.log(`📄 Extracted: ${fullText.length} chars, ${pageCount} pages, ${wordCount} words (via ${extractionMethod})`);
+    if (extractionResult.warnings && extractionResult.warnings.length > 0) {
+      console.warn(`⚠️ Extraction warnings:`, extractionResult.warnings.slice(0, 3));
+    }
+    if (extractionResult.error) {
+      console.warn(`⚠️ Extraction had fallback:`, extractionResult.error);
+    }
 
     // ✨ NEW: Smart chunking strategy based on document size
     let chunkSize = 1500;
@@ -408,8 +903,11 @@ app.post('/embed', upload.single('file'), async (req, res) => {
       .from('rag_documents')
       .insert({
         file_id,
+        user_id,
         entity_id: entity_id || null,
         filename: file.originalname,
+        file_size: file.size,
+        mime_type: file.mimetype || 'application/octet-stream',
         content: fullText,
         embedding: summaryEmbedding,
         embedding_dimensions: summaryEmbedding.length,
@@ -418,9 +916,15 @@ app.post('/embed', upload.single('file'), async (req, res) => {
           pages: pageCount,
           chunks: chunks.length,
           size_bytes: file.size,
+          word_count: wordCount,
+          file_type: ext,
+          extraction_method: extractionMethod,
+          extraction_timestamp: new Date().toISOString(),
           langchain_chunked: true,
           chunk_size: chunkSize,
-          chunk_overlap: chunkOverlap
+          chunk_overlap: chunkOverlap,
+          ...(extractionResult.metadata || {}),
+          ...(extractionResult.truncated && { truncated: true })
         }
       })
       .select()
@@ -434,11 +938,17 @@ app.post('/embed', upload.single('file'), async (req, res) => {
     // ✨ NEW: Track cache hits
     let cacheHits = 0;
     let newEmbeddings = 0;
+    let currentPosition = 0; // Track position in the full text
 
     // Process chunks progressively
     for (let i = 0; i < chunks.length; i++) {
       const chunk = chunks[i];
       const contentHash = generateContentHash(chunk);
+      
+      // Calculate start and end positions in the original text
+      const startChar = fullText.indexOf(chunk, currentPosition);
+      const endChar = startChar + chunk.length;
+      currentPosition = startChar + 1; // Move forward for next search
       
       console.log(`📦 Chunk ${i + 1}/${chunks.length} (${chunk.length} chars, hash: ${contentHash.substring(0, 8)}...)`);
 
@@ -454,9 +964,12 @@ app.post('/embed', upload.single('file'), async (req, res) => {
         .from('rag_document_chunks')
         .insert({
           document_id: document.id,
+          user_id,
           content: chunk,
           embedding,
           chunk_index: i,
+          start_char: startChar,
+          end_char: endChar,
           token_count: Math.ceil(chunk.length / 4),
           metadata: {
             page_range: `~${Math.floor(i / (chunks.length / pageCount)) + 1}`,
@@ -467,7 +980,7 @@ app.post('/embed', upload.single('file'), async (req, res) => {
       if (chunkError) {
         console.error(`❌ Failed to save chunk ${i}:`, chunkError.message);
       } else {
-        console.log(`   ✅ Saved chunk ${i} (${embedding.length} dims)`);
+        console.log(`   ✅ Saved chunk ${i} (1024 dims)`);
       }
 
       // Rate limiting: 2.5 second delay between embeddings (unless cached)
@@ -502,9 +1015,18 @@ app.post('/embed', upload.single('file'), async (req, res) => {
       document_id: document.id,
       file_id,
       filename: file.originalname,
+      file_type: ext,
       processing_time_ms: processingTime,
       embedding_dimensions: summaryEmbedding.length,
       chunks: chunks.length,
+      extraction: {
+        method: extractionMethod,
+        pages: pageCount,
+        word_count: wordCount,
+        char_count: fullText.length,
+        warnings: extractionResult.warnings?.length || 0,
+        truncated: extractionResult.truncated || false
+      },
       cache_stats: {
         hits: cacheHits,
         hit_rate: `${(cacheHits/chunks.length*100).toFixed(1)}%`,
@@ -764,7 +1286,7 @@ app.use((error, req, res, next) => {
 // ========== START SERVER ==========
 const server = app.listen(PORT, () => {
   console.log(`
-🚀 UNIAI ENHANCED RAG Service v2.0.0
+🚀 UNIAI ENHANCED RAG Service v2.1.0 (Multi-File Support)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 📡 Server:        http://localhost:${PORT}
@@ -772,13 +1294,22 @@ const server = app.listen(PORT, () => {
 🤖 AI Model:      Voyage AI (voyage-3-large, 1024 dims)
 🎯 Reranker:      MS MARCO MiniLM-L-6-v2 (lazy load)
 
-✨ NEW FEATURES:
+📁 SUPPORTED FILE TYPES:
+   📄 PDF          - pdf-parse
+   📝 TXT, MD      - UTF-8 text
+   📘 DOCX         - Mammoth
+   🌐 HTML         - html-to-text
+   📊 CSV          - Structured parsing
+   🔧 JSON         - Validated parsing
+
+✨ ENHANCED FEATURES:
    💾 Embedding Cache      - 60% cost reduction
    🎯 Reranking            - 25-30% accuracy boost  
    📄 Context Windows      - Better multi-chunk results
    🔍 Query Expansion      - Semantic variations
    📡 Streaming            - Real-time SSE support
    📊 Analytics            - Cost & performance tracking
+   🛡️ Robust Fallbacks    - Error handling with text fallback
 
 🧪 ENDPOINTS:
    GET  /health           - Service health + cache stats
@@ -795,7 +1326,7 @@ const server = app.listen(PORT, () => {
    Without cache: 150 chunks × $0.00001 = $0.0015
    With cache:     60 chunks × $0.00001 = $0.0006 (60% saved!)
 
-Ready for production! 🎉
+Ready for production! 🚀 Multi-format support enabled!
   `);
 });
 

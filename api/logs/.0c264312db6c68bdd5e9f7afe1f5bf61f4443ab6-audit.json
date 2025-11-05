@@ -6,16 +6,6 @@
     "auditLog": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\.0c264312db6c68bdd5e9f7afe1f5bf61f4443ab6-audit.json",
     "files": [
         {
-            "date": 1760876072059,
-            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\error-2025-10-19.log",
-            "hash": "09220657c1600c20dc99795c69211167c40b854a1e7dc1bda77748fecba164c3"
-        },
-        {
-            "date": 1760917428455,
-            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\error-2025-10-20.log",
-            "hash": "f1bcb95f09a892b1d23db4882e78a9b10fb32c2d3dbbdfdc68e1bf59efa0febb"
-        },
-        {
             "date": 1761529343088,
             "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\error-2025-10-27.log",
             "hash": "5ac931af5ddd55895b3c6aeb31c6b3a8ea65af4df61a412b013a57a0cd1baf72"
@@ -34,6 +24,16 @@
             "date": 1762041867265,
             "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\error-2025-11-02.log",
             "hash": "6c00dd5dff66bf3617612946800c552f6bf7184b22c4b740ecbcaf28ba54027f"
+        },
+        {
+            "date": 1762212226065,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\error-2025-11-03.log",
+            "hash": "23d04c3ced39bb607e266646a0faec9ce3c66efaf9ec9c56303701883bbac8d3"
+        },
+        {
+            "date": 1762360113993,
+            "name": "C:\\Users\\manth\\Downloads\\University AI\\LibreChat\\api\\logs\\error-2025-11-05.log",
+            "hash": "f9b230efcad663ede0897a2db9243b333d690b7d8ba18f0fd43d87f81e9281e4"
         }
     ],
     "hashType": "sha256"

@@ -1,0 +1,17 @@
+{
+  "project": "LibreChat Multi-File RAG",
+  "version": "2.1.0",
+  "features": [
+    "PDF support",
+    "Text file support",
+    "DOCX support",
+    "HTML support",
+    "CSV structured parsing",
+    "JSON validation"
+  ],
+  "metadata": {
+    "author": "UNIAI Team",
+    "date": "2025-11-02",
+    "status": "production-ready"
+  }
+}
