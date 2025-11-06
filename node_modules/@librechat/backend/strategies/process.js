@@ -3,6 +3,7 @@ const { getStrategyFunctions } = require('~/server/services/Files/strategies');
 const { resizeAvatar } = require('~/server/services/Files/images/avatar');
 const { updateUser, createUser, getUserById } = require('~/models');
 const { getBalanceConfig } = require('~/server/services/Config');
+const { assignCompanyId } = require('~/server/services/CompanyAssignmentService');
 
 /**
  * Updates the avatar URL of an existing user. If the user's avatar URL does not include the query parameter
@@ -72,7 +73,7 @@ const createSocialUser = async ({
   name,
   emailVerified,
 }) => {
-  const update = {
+  let update = {
     email,
     avatar: avatarUrl,
     provider,
@@ -81,6 +82,9 @@ const createSocialUser = async ({
     name,
     emailVerified,
   };
+
+  // Auto-assign companyId based on email domain
+  update = await assignCompanyId(email, update);
 
   const balanceConfig = await getBalanceConfig();
   const newUserId = await createUser(update, balanceConfig);

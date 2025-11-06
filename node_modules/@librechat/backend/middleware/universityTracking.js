@@ -230,6 +230,12 @@ async function trackUsageAsync(usage, req) {
       return;
     }
 
+    // SKIP BILLING FOR SUPPORT ACCOUNTS
+    if (user.isSupportAccount || user.excludeFromBilling) {
+      console.log(`[CompanyTracking] ⚠️ SKIPPING tracking for support account: ${user.email}`);
+      return;
+    }
+
     // Generate a hash of the prompt for duplicate detection
     const promptHash = generatePromptHash(usage, user);
     const isDuplicate = checkAndUpdateDuplicateCache(promptHash, user.id);

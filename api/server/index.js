@@ -245,12 +245,11 @@ const startServer = async () => {
   app.use('/api/tags', routes.tags);
   app.use('/api/mcp', routes.mcp);
   app.use('/api/ask', routes.ask);
+  app.use('/api/company', routes.company);
+  app.use('/api/admin/companies', routes.admin.companies);
 
   // Internal service-to-service routes (RAG tracking, etc.)
   app.use('/api/internal', require('./routes/internal/rag-tracking'));
-
-  // Company routes - Budget management and company-specific functionality
-  app.use('/api/company', routes.company);
 
   // Enterprise routes - SINGLE API surface for MNC/Enterprise clients
   app.use('/api/enterprise', routes.company);

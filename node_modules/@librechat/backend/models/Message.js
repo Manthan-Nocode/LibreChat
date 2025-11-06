@@ -57,6 +57,11 @@ async function saveMessage(req, params, metadata) {
       messageId: params.newMessageId || params.messageId,
     };
 
+    // Add companyId if user has it
+    if (req.user?.companyId) {
+      update.companyId = req.user.companyId;
+    }
+
     if (req?.body?.isTemporary) {
       try {
         const customConfig = await getCustomConfig();
@@ -313,6 +318,12 @@ async function deleteMessagesSince(req, { messageId, conversationId }) {
  */
 async function getMessages(filter, select) {
   try {
+    // Add companyId filter if user object is provided
+    if (filter.user && typeof filter.user === 'object' && filter.user.companyId) {
+      filter.companyId = filter.user.companyId;
+      filter.user = filter.user._id || filter.user.id;
+    }
+    
     if (select) {
       return await Message.find(filter).select(select).sort({ createdAt: 1 }).lean();
     }

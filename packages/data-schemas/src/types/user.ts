@@ -64,6 +64,9 @@ export interface IUser extends Document {
   role?: string;
   businessUnit?: string;
   companyId?: Types.ObjectId;
+  isSuperAdmin?: boolean;
+  isSupportAccount?: boolean;
+  excludeFromBilling?: boolean;
   costCenter?: string;
   googleId?: string;
   facebookId?: string;

@@ -28,7 +28,13 @@ const searchConversation = async (conversationId) => {
  */
 const getConvo = async (user, conversationId) => {
   try {
-    return await Conversation.findOne({ user, conversationId }).lean();
+    // Build query with companyId if user object has it
+    const query = { user, conversationId };
+    if (typeof user === 'object' && user.companyId) {
+      query.companyId = user.companyId;
+      query.user = user._id || user.id;
+    }
+    return await Conversation.findOne(query).lean();
   } catch (error) {
     logger.error('[getConvo] Error getting single conversation', error);
     return { message: 'Error getting single conversation' };
@@ -193,6 +199,11 @@ module.exports = {
 
     if (cursor) {
       filters.push({ updatedAt: { $lt: new Date(cursor) } });
+    }
+
+    // Add companyId filter if user has it
+    if (req.user?.companyId) {
+      filters.push({ companyId: req.user.companyId });
     }
 
     const query = filters.length === 1 ? filters[0] : { $and: filters };

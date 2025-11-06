@@ -30,6 +30,7 @@ const mcp = require('./mcp');
 const ask = require('./ask');
 const university = require('./university');
 const company = require('../../routes/company');
+const admin = require('./admin');
 
 module.exports = {
   mcp,
@@ -64,4 +65,5 @@ module.exports = {
   accessPermissions,
   university,
   company,
+  admin,
 };

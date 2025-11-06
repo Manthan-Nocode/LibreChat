@@ -76,6 +76,19 @@ const userSchema = new Schema<IUser>(
       required: false,
       index: true,
     },
+    isSuperAdmin: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    isSupportAccount: {
+      type: Boolean,
+      default: false,
+    },
+    excludeFromBilling: {
+      type: Boolean,
+      default: false,
+    },
     costCenter: {
       type: String,
       required: false,
