@@ -63,6 +63,7 @@ export interface IUser extends Document {
   provider: string;
   role?: string;
   businessUnit?: string;
+  companyId?: Types.ObjectId;
   costCenter?: string;
   googleId?: string;
   facebookId?: string;

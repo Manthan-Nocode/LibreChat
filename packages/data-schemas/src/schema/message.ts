@@ -22,6 +22,12 @@ const messageSchema: Schema<IMessage> = new Schema(
       required: true,
       default: null,
     },
+    companyId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Company',
+      required: false,
+      index: true,
+    },
     model: {
       type: String,
       default: null,

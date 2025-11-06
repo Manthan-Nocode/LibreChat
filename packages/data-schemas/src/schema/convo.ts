@@ -20,6 +20,12 @@ const convoSchema: Schema<IConversation> = new Schema(
       type: String,
       index: true,
     },
+    companyId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Company',
+      required: false,
+      index: true,
+    },
     messages: [{ type: Schema.Types.ObjectId, ref: 'Message' }],
     agentOptions: {
       type: Schema.Types.Mixed,

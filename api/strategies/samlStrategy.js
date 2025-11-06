@@ -8,6 +8,7 @@ const { Strategy: SamlStrategy } = require('@node-saml/passport-saml');
 const { getStrategyFunctions } = require('~/server/services/Files/strategies');
 const { findUser, createUser, updateUser } = require('~/models');
 const { getBalanceConfig } = require('~/server/services/Config');
+const { assignCompanyId } = require('~/server/services/CompanyAssignmentService');
 const paths = require('~/config/paths');
 
 let crypto;
@@ -228,6 +229,10 @@ async function setupSaml() {
               emailVerified: true,
               name: fullName,
             };
+            
+            // Auto-assign companyId based on email domain
+            user = await assignCompanyId(user.email, user);
+            
             const balanceConfig = await getBalanceConfig();
             user = await createUser(user, balanceConfig, true, true);
           } else {
@@ -235,6 +240,14 @@ async function setupSaml() {
             user.samlId = profile.nameID;
             user.username = username;
             user.name = fullName;
+            
+            // Update companyId if not set
+            if (!user.companyId) {
+              const updatedUser = await assignCompanyId(user.email, user);
+              if (updatedUser.companyId) {
+                user.companyId = updatedUser.companyId;
+              }
+            }
           }
 
           const picture = getPicture(profile);

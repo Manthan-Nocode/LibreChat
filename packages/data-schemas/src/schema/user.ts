@@ -70,6 +70,12 @@ const userSchema = new Schema<IUser>(
       type: String,
       required: false,
     },
+    companyId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Company',
+      required: false,
+      index: true,
+    },
     costCenter: {
       type: String,
       required: false,

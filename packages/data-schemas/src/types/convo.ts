@@ -5,6 +5,7 @@ export interface IConversation extends Document {
   conversationId: string;
   title?: string;
   user?: string;
+  companyId?: Types.ObjectId;
   messages?: Types.ObjectId[];
   agentOptions?: unknown;
   // Fields provided by conversationPreset (adjust types as needed)
