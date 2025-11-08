@@ -38,11 +38,10 @@ const createUniversityLimiters = () => {
     windowMs: ipWindowMs,
     max: ipMax,
     handler: ipHandler,
-    keyGenerator: (req) => req.ip,
-    skip: (req) => req.user?.role === 'SUPER_ADMIN', // Super admins bypass IP limits
     standardHeaders: true,
     legacyHeaders: false,
     store: limiterCache('university_ip_limiter'),
+    skip: (req) => req.user?.role === 'SUPER_ADMIN', // Super admins bypass IP limits
   };
 
   // User-based limiter - higher limits for authenticated users
@@ -75,11 +74,10 @@ const createUniversityLimiters = () => {
     windowMs: userWindowMs,
     max: userMax,
     handler: userHandler,
-    keyGenerator: (req) => req.user?.id || req.ip,
-    skip: (req) => req.user?.role === 'SUPER_ADMIN', // Super admins bypass user limits
     standardHeaders: true,
     legacyHeaders: false,
     store: limiterCache('university_user_limiter'),
+    skip: (req) => req.user?.role === 'SUPER_ADMIN', // Super admins bypass user limits
   };
 
   const universityIpLimiter = rateLimit(ipLimiterOptions);

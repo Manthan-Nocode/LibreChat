@@ -9,6 +9,12 @@ const reportsRoutes = require('./reports');
 
 const router = express.Router();
 
+// DEBUG: Log all requests to this router
+router.use((req, res, next) => {
+  console.log(`🔥 [COMPANY ROUTER] ${req.method} ${req.originalUrl} - Path: ${req.path}`);
+  next();
+});
+
 // Mount budget routes at top level for easy access
 router.use('/budgets', budgetRoutes);            // Direct access via /api/company/budgets
 

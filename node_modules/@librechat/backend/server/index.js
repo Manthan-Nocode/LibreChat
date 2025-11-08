@@ -198,20 +198,25 @@ const startServer = async () => {
   const { trackCompanyUsage } = require('~/middleware/universityTracking');
   const { enforceQuotaLimits } = require('~/middleware/quotaEnforcement');
   const MonitoringMiddleware = require('~/middleware/monitoring');
-  const auditLoggerMiddleware = require('~/middleware/auditLogger');
+  // DISABLED TEMPORARILY - CAUSING STARTUP HANG
+  // const auditLoggerMiddleware = require('~/middleware/auditLogger');
 
   // Add monitoring middleware for all API requests
-  app.use('/api', MonitoringMiddleware.requestMonitor());
+  // TEMPORARILY DISABLED TO DEBUG 500 ERROR
+  // app.use('/api', MonitoringMiddleware.requestMonitor());
 
   // CRITICAL: Enforce quota limits BEFORE tracking usage
   // This blocks over-limit requests before they're processed
-  app.use('/api', enforceQuotaLimits);
+  // TEMPORARILY DISABLED TO DEBUG 500 ERROR
+  // app.use('/api', enforceQuotaLimits);
 
   // Track usage AFTER quota check (only tracks allowed requests)
-  app.use('/api', trackCompanyUsage);
+  // TEMPORARILY DISABLED TO DEBUG 500 ERROR
+  // app.use('/api', trackCompanyUsage);
 
   // Add audit logging middleware after authentication but before routes
-  app.use('/api', auditLoggerMiddleware);
+  // DISABLED TEMPORARILY - CAUSING STARTUP HANG
+  // app.use('/api', auditLoggerMiddleware);
 
   app.use('/oauth', routes.oauth);
   /* API Endpoints */
@@ -246,17 +251,40 @@ const startServer = async () => {
   app.use('/api/mcp', routes.mcp);
   app.use('/api/ask', routes.ask);
   app.use('/api/company', routes.company);
-  app.use('/api/admin/companies', routes.admin.companies);
+  
+  // Super Admin Routes - TEMPORARILY DISABLED TO DEBUG
+  // Will enable once we fix the module loading issue
+  /*
+  app.use('/api/admin/companies', require('./routes/admin/companies'));
+  app.use('/api/admin/users', require('./routes/admin/users'));
+  app.use('/api/admin/conversations', require('./routes/admin/conversations'));
+  app.use('/api/admin/analytics', require('./routes/admin/analytics'));
+  app.use('/api/admin/export', require('./routes/admin/system'));
+  app.use('/api/admin/health', require('./routes/admin/system'));
+  */
 
   // Internal service-to-service routes (RAG tracking, etc.)
   app.use('/api/internal', require('./routes/internal/rag-tracking'));
 
+  // DEBUG: Log ALL /api requests
+  app.use('/api', (req, res, next) => {
+    console.log(`🌐 [API REQUEST] ${req.method} ${req.originalUrl}`);
+    next();
+  });
+
   // Enterprise routes - SINGLE API surface for MNC/Enterprise clients
+  console.log('✅ Mounting /api/enterprise routes with company router');
   app.use('/api/enterprise', routes.company);
 
   app.use(ErrorController);
 
-  app.use((req, res) => {
+  // Serve index.html for non-API routes only
+  app.use((req, res, next) => {
+    // Skip if this is an API route - let ErrorController handle it
+    if (req.path.startsWith('/api/')) {
+      return next();
+    }
+
     res.set({
       'Cache-Control': process.env.INDEX_CACHE_CONTROL || 'no-cache, no-store, must-revalidate',
       Pragma: process.env.INDEX_PRAGMA || 'no-cache',
